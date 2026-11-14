@@ -12,7 +12,10 @@ import com.emebesoft.retroemebe.RetroEmebeApp
 import com.emebesoft.retroemebe.data.DeviceSettings
 import com.emebesoft.retroemebe.data.GameScanner
 import com.emebesoft.retroemebe.data.RetroArchLauncher
+import com.emebesoft.retroemebe.data.RetroArchCores
+import com.emebesoft.retroemebe.GameSystem
 import com.emebesoft.retroemebe.data.StorageAccess
+import com.emebesoft.retroemebe.data.SystemInfoRepository
 import com.emebesoft.retroemebe.data.SystemRepository
 import com.emebesoft.retroemebe.scraper.GameMetadata
 import com.emebesoft.retroemebe.scraper.ScrapeManager
@@ -42,6 +45,8 @@ internal class LibraryViewModel(
     private val storage: StorageAccess,
     private val scrapeManager: ScrapeManager,
     private val deviceSettings: DeviceSettings,
+    private val systemInfo: SystemInfoRepository,
+    private val retroArchCores: RetroArchCores,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         LibraryState(
@@ -61,6 +66,7 @@ internal class LibraryViewModel(
     private var analyzeJob: Job? = null
     private var scanJob: Job? = null
     private var metadataJob: Job? = null
+    private var infoJob: Job? = null
 
     init {
         // The folder is only analysed on demand (Refresh or a new ROM folder); here the last result is used.
@@ -71,6 +77,7 @@ internal class LibraryViewModel(
                 val before = _state.value.active
                 setState { it.copy(systems = systems) }
                 if (_state.value.active != before) loadGames()
+                loadSystemInfo(systems)
             }
         }
         viewModelScope.launch {
@@ -145,6 +152,25 @@ internal class LibraryViewModel(
         }
     }
 
+    /** Shows what is on disk at once, then downloads what is missing, one system at a time. */
+    private fun loadSystemInfo(systems: List<GameSystem>) {
+        infoJob?.cancel()
+        infoJob = viewModelScope.launch {
+            val keys = systems.map { it.id }
+            val cached = withContext(Dispatchers.IO) {
+                keys.mapNotNull { key -> systemInfo.cached(key)?.let { key to it } }.toMap()
+            }
+            setState { it.copy(systemInfo = it.systemInfo + cached) }
+            for (key in keys) {
+                if (key in _state.value.systemInfo) continue
+                val known = repository.defaults(key) ?: continue
+                // Without network, or if Wikipedia fails, the system just shows its basic data.
+                val info = withContext(Dispatchers.IO) { runCatching { systemInfo.fetch(known) }.getOrNull() }
+                if (info != null) setState { it.copy(systemInfo = it.systemInfo + (key to info)) }
+            }
+        }
+    }
+
     private fun selectSystem(id: String) {
         if (_state.value.active?.id == id) return
         setState { it.copy(activeId = id, selectedPath = null, scanError = null, actionError = null) }
@@ -154,8 +180,20 @@ internal class LibraryViewModel(
     private fun play(game: Game) {
         val system = _state.value.active ?: return
         setState { it.copy(selectedPath = game.file.path, actionError = null) }
-        val error = launcher.launch(system, game)
-        setState { it.copy(actionError = error) }
+        viewModelScope.launch {
+            val error = withContext(Dispatchers.IO) { launcher.launch(system, game, coreFor(system)) }
+            setState { it.copy(actionError = error) }
+        }
+    }
+
+    /**
+     * A core typed in the editor always wins. Otherwise, the core RetroArch used the last time a
+     * game of this system was opened from its menu, and the table's default if there is none.
+     */
+    private fun coreFor(system: GameSystem): String {
+        if (repository.override(system.id)?.core != null) return system.core
+        val detected = runCatching { retroArchCores.detect(listOf(system))[system.id] }.getOrNull()
+        return detected ?: system.core
     }
 
     /** Detects the systems with games in the ROM folder, then reloads the active one. */
@@ -255,6 +293,8 @@ internal class LibraryViewModel(
                     storage = container.storage,
                     scrapeManager = container.scrapeManager,
                     deviceSettings = container.deviceSettings,
+                    systemInfo = container.systemInfo,
+                    retroArchCores = container.retroArchCores,
                 )
             }
         }

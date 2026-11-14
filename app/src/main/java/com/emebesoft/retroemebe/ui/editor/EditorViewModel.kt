@@ -4,12 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.emebesoft.retroemebe.RetroEmebeApp
+import com.emebesoft.retroemebe.data.RetroArchCores
 import com.emebesoft.retroemebe.data.SystemOverride
 import com.emebesoft.retroemebe.data.SystemRepository
 import com.emebesoft.retroemebe.parseExtensions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val coreName = Regex("[A-Za-z0-9_.-]+")
 private val extensionName = Regex("[a-z0-9]+")
@@ -24,6 +29,7 @@ private val extensionName = Regex("[a-z0-9]+")
 internal class EditorViewModel(
     private val savedState: SavedStateHandle,
     private val repository: SystemRepository,
+    private val retroArchCores: RetroArchCores,
 ) : ViewModel() {
     private val _state = MutableStateFlow(restore())
     val state: StateFlow<EditorState> = _state.asStateFlow()
@@ -57,7 +63,14 @@ internal class EditorViewModel(
                 core = system.core,
                 extensions = system.extensions.joinToString(", "),
                 customized = repository.override(system.id) != null,
+                coreTyped = repository.override(system.id)?.core != null,
             )
+        }
+        viewModelScope.launch {
+            val detected = withContext(Dispatchers.IO) {
+                runCatching { retroArchCores.detect(listOf(system))[system.id] }.getOrNull()
+            }
+            setState { if (it.systemId == system.id) it.copy(detectedCore = detected) else it }
         }
     }
 
@@ -149,7 +162,7 @@ internal class EditorViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as RetroEmebeApp
-                EditorViewModel(createSavedStateHandle(), app.container.systems)
+                EditorViewModel(createSavedStateHandle(), app.container.systems, app.container.retroArchCores)
             }
         }
     }

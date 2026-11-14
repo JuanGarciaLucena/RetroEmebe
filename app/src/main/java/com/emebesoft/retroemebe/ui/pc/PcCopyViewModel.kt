@@ -1,0 +1,401 @@
+package com.emebesoft.retroemebe.ui.pc
+
+import android.os.SystemClock
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.emebesoft.retroemebe.RetroEmebeApp
+import com.emebesoft.retroemebe.data.RomFolder
+import com.emebesoft.retroemebe.data.RomFolders
+import com.emebesoft.retroemebe.data.StorageAccess
+import com.emebesoft.retroemebe.data.SystemRepository
+import com.emebesoft.retroemebe.data.pc.PcShareClient
+import com.emebesoft.retroemebe.data.pc.PcShareSettings
+import com.emebesoft.retroemebe.data.pc.RemoteEntry
+import com.emebesoft.retroemebe.data.pc.describeSmbError
+import com.emebesoft.retroemebe.folderKey
+import com.emebesoft.retroemebe.knownSystems
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+internal class PcCopyViewModel(
+    private val settings: PcShareSettings,
+    private val systems: SystemRepository,
+    private val folders: RomFolders,
+    private val storage: StorageAccess,
+) : ViewModel() {
+    private val client = PcShareClient()
+    // The SMB client handles one request at a time.
+    private val clientLock = Mutex()
+
+    private val _state = MutableStateFlow(savedConnection())
+    val state: StateFlow<PcCopyState> = _state.asStateFlow()
+
+    private val _effects = Channel<PcCopyEffect>(Channel.BUFFERED)
+    val effects: Flow<PcCopyEffect> = _effects.receiveAsFlow()
+
+    private var job: Job? = null
+    private var copiedAnything = false
+
+    fun onIntent(intent: PcCopyIntent) {
+        when (intent) {
+            PcCopyIntent.Open -> open()
+            PcCopyIntent.GoToConnection -> _state.update { it.copy(step = PcStep.Connect, error = null) }
+            PcCopyIntent.Disconnect -> {
+                job?.cancel()
+                disconnect()
+                _state.update {
+                    it.copy(connected = false, step = PcStep.Connect, path = "", entries = emptyList(), selected = emptySet())
+                }
+            }
+            is PcCopyIntent.EditField -> _state.update { it.copy(editingField = intent.field) }
+            is PcCopyIntent.SubmitField -> submitField(intent.value)
+            PcCopyIntent.DismissField -> _state.update { it.copy(editingField = null) }
+            PcCopyIntent.Connect -> connect()
+            is PcCopyIntent.OpenFolder -> browse(intent.path)
+            PcCopyIntent.Up -> browse(_state.value.path.substringBeforeLast('\\', ""))
+            is PcCopyIntent.ToggleFile -> _state.update { state ->
+                val selected = if (intent.path in state.selected) state.selected - intent.path
+                else state.selected + intent.path
+                state.copy(selected = selected, error = null)
+            }
+            PcCopyIntent.SelectAll -> _state.update { state ->
+                val files = state.entries.filter { !it.directory }.map { it.path }.toSet()
+                state.copy(selected = if (state.selected.containsAll(files)) emptySet() else files, error = null)
+            }
+            PcCopyIntent.ChooseDestination -> _state.update {
+                it.copy(choosingDestination = true, existingKeys = systems.systems.value.map { system -> system.id }.toSet())
+            }
+            is PcCopyIntent.PickDestination -> _state.update {
+                it.copy(destinationKey = intent.key, choosingDestination = false, error = null)
+            }
+            PcCopyIntent.DismissDestination -> _state.update { it.copy(choosingDestination = false) }
+            PcCopyIntent.StartCopy -> startCopy()
+            PcCopyIntent.CancelCopy -> job?.cancel()
+            PcCopyIntent.CopyMore -> _state.update {
+                it.copy(step = PcStep.Browse, progress = null, selected = emptySet(), copiedCount = 0, error = null)
+            }
+            PcCopyIntent.RequestFolderAccess -> _effects.trySend(PcCopyEffect.RequestFolderAccess)
+            is PcCopyIntent.FolderAccessResult -> folderAccess(intent)
+            PcCopyIntent.Back -> back()
+            PcCopyIntent.Close -> close()
+        }
+    }
+
+    private fun savedConnection() = PcCopyState(
+        host = settings.host,
+        share = settings.share,
+        user = settings.user,
+        password = settings.password,
+    )
+
+    /** Entering the section: straight into the PC folder if still connected, otherwise the landing. */
+    private fun open() {
+        copiedAnything = false
+        val current = _state.value
+        if (current.connected) {
+            _state.update {
+                it.copy(
+                    step = PcStep.Browse,
+                    choosingDestination = false,
+                    editingField = null,
+                    progress = null,
+                    copiedCount = 0,
+                    error = null,
+                )
+            }
+            browse(current.path, refreshing = true)
+        } else {
+            job?.cancel()
+            _state.value = savedConnection()
+        }
+    }
+
+    /** The PC dropped the session: back to the landing, keeping the saved connection data. */
+    private fun connectionLost() {
+        disconnect()
+        _state.value = savedConnection().copy(error = "Se perdió la conexión con el PC. Vuelve a conectar.")
+    }
+
+    private fun submitField(value: String) = _state.update { state ->
+        val text = if (state.editingField == PcField.PASSWORD) value else value.trim()
+        val updated = when (state.editingField) {
+            PcField.HOST -> state.copy(host = text)
+            PcField.SHARE -> state.copy(share = text)
+            PcField.USER -> state.copy(user = text)
+            PcField.PASSWORD -> state.copy(password = text)
+            null -> state
+        }
+        updated.copy(editingField = null, error = null)
+    }
+
+    private fun connect() {
+        val current = _state.value
+        if (current.busy) return
+        if (current.host.isBlank() || current.share.isBlank()) {
+            _state.update { it.copy(error = "Indica el equipo y la carpeta compartida.") }
+            return
+        }
+        settings.save(current.host, current.share, current.user, current.password)
+        job?.cancel()
+        _state.update { it.copy(busy = true, error = null) }
+        job = viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    clientLock.withLock {
+                        client.connect(current.host, current.share, current.user, current.password)
+                        client.list("")
+                    }
+                }
+            }
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            _state.update { state ->
+                result.fold(
+                    onSuccess = { entries ->
+                        state.copy(
+                            busy = false,
+                            connected = true,
+                            step = PcStep.Browse,
+                            path = "",
+                            entries = entries,
+                            selected = emptySet(),
+                            destinationKey = guessDestination(current.share),
+                        )
+                    },
+                    onFailure = { state.copy(busy = false, error = describeSmbError(it)) },
+                )
+            }
+        }
+    }
+
+    /** [refreshing]: reopening the section, where any failure means the connection is gone. */
+    private fun browse(path: String, refreshing: Boolean = false) {
+        job?.cancel()
+        _state.update { it.copy(busy = true, error = null) }
+        job = viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { clientLock.withLock { client.list(path) } } }
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            if (result.isFailure && (refreshing || !client.isConnected())) {
+                connectionLost()
+                return@launch
+            }
+            _state.update { state ->
+                result.fold(
+                    onSuccess = { entries ->
+                        state.copy(
+                            busy = false,
+                            path = path,
+                            entries = entries,
+                            selected = emptySet(),
+                            destinationKey = guessDestination(path.substringAfterLast('\\')) ?: state.destinationKey,
+                        )
+                    },
+                    onFailure = { state.copy(busy = false, error = describeSmbError(it)) },
+                )
+            }
+        }
+    }
+
+    /** A PC folder called psx, megadrive, "Super Nintendo"… points at its system. */
+    private fun guessDestination(folderName: String): String? {
+        if (folderName.isBlank()) return null
+        val key = folderKey(folderName)
+        return knownSystems.firstOrNull { key in it.folderNames }?.key
+    }
+
+    private fun startCopy() {
+        val current = _state.value
+        val files = current.selectedFiles
+        if (files.isEmpty()) {
+            _state.update { it.copy(error = "Marca los ficheros que quieres copiar.") }
+            return
+        }
+        val system = current.destination
+        if (system == null) {
+            onIntent(PcCopyIntent.ChooseDestination)
+            return
+        }
+        val root = systems.rootFolder.value
+        if (root == null) {
+            _state.update { it.copy(error = "Elige primero tu carpeta de ROMs en el menú de ajustes.") }
+            return
+        }
+        if (!storage.canWrite()) {
+            _effects.trySend(PcCopyEffect.RequestStoragePermission)
+            _state.update { it.copy(error = "Concede el permiso de almacenamiento y vuelve a pulsar Copiar.") }
+            return
+        }
+        val relative = relativeFolder(root, system.key)
+        job?.cancel()
+        _state.update {
+            it.copy(
+                step = PcStep.Copying,
+                progress = CopyProgress(0, files.size, files.first().name, 0, files.first().size),
+                needsFolderAccess = false,
+                error = null,
+            )
+        }
+        job = viewModelScope.launch {
+            val target = withContext(Dispatchers.IO) {
+                runCatching { folders.open(root, relative, settings.treeUri()) }.getOrNull()
+            }
+            if (target == null) {
+                _state.update { it.copy(step = PcStep.Browse, progress = null, needsFolderAccess = true) }
+                return@launch
+            }
+            var copied = 0
+            try {
+                for ((index, file) in files.withIndex()) {
+                    withContext(Dispatchers.IO) { copyFile(file, target, index, files.size) }
+                    copied++
+                    copiedAnything = true
+                }
+                _state.update { it.copy(step = PcStep.Done, progress = null, copiedCount = copied, selected = emptySet()) }
+            } catch (cancelled: CancellationException) {
+                _state.update {
+                    it.copy(
+                        step = PcStep.Browse,
+                        progress = null,
+                        error = if (copied > 0) "Copia cancelada. Se copiaron $copied ficheros." else "Copia cancelada.",
+                    )
+                }
+                throw cancelled
+            } catch (problem: Exception) {
+                if (!client.isConnected()) {
+                    connectionLost()
+                    return@launch
+                }
+                _state.update {
+                    it.copy(step = PcStep.Browse, progress = null, error = "No se pudo copiar: ${describeSmbError(problem)}")
+                }
+            }
+        }
+    }
+
+    /** The system's detected folder if it has one, otherwise a new folder named after it. */
+    private fun relativeFolder(root: String, key: String): String =
+        systems.systems.value.firstOrNull { it.id == key }?.folder
+            ?.let { File(it).relativeToOrNull(File(root))?.path }
+            ?.takeIf { it.isNotBlank() && !it.startsWith("..") }
+            ?: key
+
+    private suspend fun copyFile(file: RemoteEntry, target: RomFolder, index: Int, count: Int) {
+        val context = currentCoroutineContext()
+        var copied = 0L
+        var published = 0L
+        var complete = false
+        try {
+            target.create(file.name).use { output ->
+                clientLock.withLock {
+                    client.read(file.path) { input ->
+                        val buffer = ByteArray(256 * 1024)
+                        var read = input.read(buffer)
+                        while (read >= 0) {
+                            context.ensureActive()
+                            output.write(buffer, 0, read)
+                            copied += read
+                            val now = SystemClock.elapsedRealtime()
+                            if (now - published >= 200) {
+                                published = now
+                                _state.update {
+                                    it.copy(progress = CopyProgress(index, count, file.name, copied, file.size))
+                                }
+                            }
+                            read = input.read(buffer)
+                        }
+                    }
+                }
+            }
+            complete = true
+        } finally {
+            // A half-copied ROM would look like a broken game.
+            if (!complete) runCatching { target.delete(file.name) }
+        }
+    }
+
+    private fun folderAccess(result: PcCopyIntent.FolderAccessResult) {
+        val uri = result.uri
+        if (uri == null) {
+            _state.update {
+                it.copy(
+                    error = if (result.unavailable) {
+                        "Esta TV no tiene el selector de carpetas de Android, así que no se puede escribir en el USB. " +
+                            "Elige como carpeta de ROMs una de la memoria interna."
+                    } else {
+                        "Sin acceso a la carpeta de ROMs no se puede copiar en el USB."
+                    },
+                )
+            }
+            return
+        }
+        try {
+            settings.saveTreeUri(uri)
+        } catch (_: SecurityException) {
+            _state.update { it.copy(error = "Android no concedió acceso a esa carpeta.") }
+            return
+        }
+        _state.update { it.copy(needsFolderAccess = false, error = null) }
+        startCopy()
+    }
+
+    private fun back() {
+        val current = _state.value
+        when {
+            current.choosingDestination -> _state.update { it.copy(choosingDestination = false) }
+            current.step == PcStep.Copying -> job?.cancel()
+            current.step == PcStep.Done -> close()
+            current.step == PcStep.Browse && current.path.isNotEmpty() -> onIntent(PcCopyIntent.Up)
+            current.step == PcStep.Connect -> {
+                job?.cancel()
+                _state.update {
+                    it.copy(step = if (it.connected) PcStep.Browse else PcStep.Home, busy = false, error = null)
+                }
+            }
+            else -> close()
+        }
+    }
+
+    /** Leaves the section but keeps the connection for the next visit. */
+    private fun close() {
+        job?.cancel()
+        _state.update { it.copy(busy = false, choosingDestination = false, editingField = null) }
+        _effects.trySend(PcCopyEffect.Closed(copiedAnything))
+        copiedAnything = false
+    }
+
+    private fun disconnect() {
+        viewModelScope.launch(Dispatchers.IO) { clientLock.withLock { client.close() } }
+    }
+
+    override fun onCleared() {
+        // Closing talks to the network, which is not allowed on the main thread.
+        Thread { client.close() }.start()
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as RetroEmebeApp
+                val container = app.container
+                PcCopyViewModel(container.pcShare, container.systems, container.romFolders, container.storage)
+            }
+        }
+    }
+}

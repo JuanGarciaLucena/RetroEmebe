@@ -2,6 +2,7 @@ package com.emebesoft.retroemebe.ui.library
 
 import com.emebesoft.retroemebe.Game
 import com.emebesoft.retroemebe.GameSystem
+import com.emebesoft.retroemebe.data.SystemInfo
 import com.emebesoft.retroemebe.scraper.GameMetadata
 import com.emebesoft.retroemebe.scraper.ScrapeStatus
 import com.emebesoft.retroemebe.scraper.ScrapeTask
@@ -25,6 +26,8 @@ internal data class LibraryState(
     /** Side menu of the systems screen. */
     val settingsOpen: Boolean = false,
     val settingsError: String? = null,
+    /** Wikipedia information by system id; systems without it are simply missing. */
+    val systemInfo: Map<String, SystemInfo> = emptyMap(),
 ) {
     val active: GameSystem?
         get() = systems.firstOrNull { it.id == activeId } ?: systems.firstOrNull()

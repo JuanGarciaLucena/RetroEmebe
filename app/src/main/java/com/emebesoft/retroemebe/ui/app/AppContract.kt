@@ -1,7 +1,7 @@
 package com.emebesoft.retroemebe.ui.app
 
 /** The screen on display. There is always exactly one. */
-internal enum class Destination { Systems, Games, Editor, Scrape, RootFolder }
+internal enum class Destination { Systems, Games, Editor, Scrape, RootFolder, PcCopy, Controllers }
 
 internal data class AppState(
     val destination: Destination = Destination.Systems,

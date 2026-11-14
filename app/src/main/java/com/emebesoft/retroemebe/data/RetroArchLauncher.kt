@@ -10,14 +10,18 @@ import com.emebesoft.retroemebe.GameSystem
 import java.io.File
 
 private const val retroActivity = "com.retroarch.browser.retroactivity.RetroActivityFuture"
-private val retroPackages = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
+/** RetroArch builds, in the order they are tried. */
+internal val retroPackages = listOf("com.retroarch", "com.retroarch.aarch64", "com.retroarch.ra32")
 
 /** Opens a game in RetroArch with the core configured for its system. */
-internal class RetroArchLauncher(context: Context) {
+internal class RetroArchLauncher(context: Context, private val controls: RetroArchControls) {
     private val context = context.applicationContext
 
-    /** Returns null when RetroArch was opened, or a message explaining why it could not be. */
-    fun launch(system: GameSystem, game: Game): String? {
+    /**
+     * Opens [game] with [core] (the system's one unless another was detected).
+     * Returns null when RetroArch was opened, or a message explaining why it could not be.
+     */
+    fun launch(system: GameSystem, game: Game, core: String = system.core): String? {
         if (!game.file.isFile || !game.file.canRead()) {
             return "No se puede leer esta ROM. Revisa la carpeta o vuelve a conectar el USB."
         }
@@ -34,9 +38,11 @@ internal class RetroArchLauncher(context: Context) {
                 "Android/data/$packageName/files/retroarch.cfg",
             )
             intent.putExtra("ROM", game.file.absolutePath)
-            val library = corePath(system.core, packageName, activity.applicationInfo.dataDir.orEmpty())
+            val library = corePath(core, packageName, activity.applicationInfo.dataDir.orEmpty())
             intent.putExtra("LIBRETRO", library)
             intent.putExtra("CONFIGFILE", config.path)
+            // RetroArch rewrites its config when it closes: put the controller settings back.
+            controls.applyBeforeLaunch(packageName)
             try {
                 context.startActivity(intent)
                 return null
@@ -46,7 +52,7 @@ internal class RetroArchLauncher(context: Context) {
                 return "Esta instalación de RetroArch no permite abrir juegos desde RetroEmebe."
             }
         }
-        return "No se encontró RetroArch. Instálalo y descarga el núcleo ${system.core}."
+        return "No se encontró RetroArch. Instálalo y descarga el núcleo $core."
     }
 }
 

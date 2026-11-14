@@ -18,7 +18,12 @@ import java.util.zip.ZipInputStream
 
 internal class ScraperException(message: String) : Exception(message)
 
-internal data class LibretroGame(val title: String, val description: String, val artwork: String?)
+internal data class LibretroGame(
+    val title: String,
+    val description: String,
+    val artwork: String?,
+    val year: String = "",
+)
 internal data class RomVersion(val size: Long, val modified: Long)
 
 internal fun File.romVersion() = RomVersion(length(), lastModified())
@@ -73,6 +78,7 @@ internal class LibretroScraper {
             title = (if (platform.isArcade) title else shortTitle(title))
                 .replace('_', ' ').ifBlank { game.title },
             description = match?.description.orEmpty(),
+            year = match?.year.orEmpty(),
             artwork = artwork?.let { "${coverDirectory(platform)}/${encodePath(it)}" },
         )
     }

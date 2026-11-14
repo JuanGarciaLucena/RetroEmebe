@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV banner (320x180): the app icon shapes and the name in pixel letters. Original design. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#FF192338" android:pathData="M0,0h320v180h-320z" />
+    <group android:translateX="4" android:translateY="30">
+        <path android:fillColor="#FFF3F5FA" android:pathData="M21,52h40a3,3 0 0 1 3,3v10a3,3 0 0 1 -3,3h-40a3,3 0 0 1 -3,-3v-10a3,3 0 0 1 3,-3zM36,37h10a3,3 0 0 1 3,3v40a3,3 0 0 1 -3,3h-10a3,3 0 0 1 -3,-3v-40a3,3 0 0 1 3,-3z" />
+        <path android:fillColor="#FFD9FC8F" android:pathData="M88,50a10,10 0 1 0 20,0a10,10 0 1 0 -20,0z" />
+        <path android:fillColor="#FF97A9C9" android:pathData="M72,70a10,10 0 1 0 20,0a10,10 0 1 0 -20,0z" />
+    </group>
+    <path android:fillColor="#FFF3F5FA" android:pathData="M122,74h12v3h-12zM122,77h3v3h-3zM134,77h3v3h-3zM122,80h3v3h-3zM134,80h3v3h-3zM122,83h12v3h-12zM122,86h3v3h-3zM128,86h3v3h-3zM122,89h3v3h-3zM131,89h3v3h-3zM122,92h3v3h-3zM134,92h3v3h-3zM140,74h15v3h-15zM140,77h3v3h-3zM140,80h3v3h-3zM140,83h12v3h-12zM140,86h3v3h-3zM140,89h3v3h-3zM140,92h15v3h-15zM158,74h15v3h-15zM164,77h3v3h-3zM164,80h3v3h-3zM164,83h3v3h-3zM164,86h3v3h-3zM164,89h3v3h-3zM164,92h3v3h-3zM176,74h12v3h-12zM176,77h3v3h-3zM188,77h3v3h-3zM176,80h3v3h-3zM188,80h3v3h-3zM176,83h12v3h-12zM176,86h3v3h-3zM182,86h3v3h-3zM176,89h3v3h-3zM185,89h3v3h-3zM176,92h3v3h-3zM188,92h3v3h-3zM197,74h9v3h-9zM194,77h3v3h-3zM206,77h3v3h-3zM194,80h3v3h-3zM206,80h3v3h-3zM194,83h3v3h-3zM206,83h3v3h-3zM194,86h3v3h-3zM206,86h3v3h-3zM194,89h3v3h-3zM206,89h3v3h-3zM197,92h9v3h-9zM212,74h15v3h-15zM212,77h3v3h-3zM212,80h3v3h-3zM212,83h12v3h-12zM212,86h3v3h-3zM212,89h3v3h-3zM212,92h15v3h-15zM230,74h3v3h-3zM242,74h3v3h-3zM230,77h6v3h-6zM239,77h6v3h-6zM230,80h3v3h-3zM236,80h3v3h-3zM242,80h3v3h-3zM230,83h3v3h-3zM236,83h3v3h-3zM242,83h3v3h-3zM230,86h3v3h-3zM242,86h3v3h-3zM230,89h3v3h-3zM242,89h3v3h-3zM230,92h3v3h-3zM242,92h3v3h-3zM248,74h15v3h-15zM248,77h3v3h-3zM248,80h3v3h-3zM248,83h12v3h-12zM248,86h3v3h-3zM248,89h3v3h-3zM248,92h15v3h-15zM266,74h12v3h-12zM266,77h3v3h-3zM278,77h3v3h-3zM266,80h3v3h-3zM278,80h3v3h-3zM266,83h12v3h-12zM266,86h3v3h-3zM278,86h3v3h-3zM266,89h3v3h-3zM278,89h3v3h-3zM266,92h12v3h-12zM284,74h15v3h-15zM284,77h3v3h-3zM284,80h3v3h-3zM284,83h12v3h-12zM284,86h3v3h-3zM284,89h3v3h-3zM284,92h15v3h-15z" />
+    <path android:fillColor="#FFD9FC8F" android:pathData="M124,105h116.36a2,2 0 0 1 2,2v0a2,2 0 0 1 -2,2h-116.36a2,2 0 0 1 -2,-2v-0a2,2 0 0 1 2,-2z" />
+</vector>

@@ -1,6 +1,8 @@
 package com.emebesoft.retroemebe.ui.components
 
 import android.text.InputType
+import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import android.view.WindowManager
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
@@ -18,6 +20,7 @@ internal fun TextInputDialog(
     hint: String,
     onSubmit: (String) -> Unit,
     onDismiss: () -> Unit,
+    secret: Boolean = false,
 ) {
     val context = LocalContext.current
     val currentOnSubmit by rememberUpdatedState(onSubmit)
@@ -25,10 +28,15 @@ internal fun TextInputDialog(
     DisposableEffect(title) {
         val input = EditText(context).apply {
             setSingleLine()
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            inputType = InputType.TYPE_CLASS_TEXT or
+                (if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
             setHint(hint)
             setText(value)
             setSelection(length())
+            // The keyboard's own confirm key accepts the text: on a TV the dialog buttons
+            // are often hidden behind the keyboard or out of reach of the remote.
+            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            setImeActionLabel("Aceptar", EditorInfo.IME_ACTION_DONE)
         }
         val dialog = AlertDialog.Builder(context)
             .setTitle(title)
@@ -37,6 +45,15 @@ internal fun TextInputDialog(
             .setPositiveButton("Aceptar") { _, _ -> currentOnSubmit(input.text.toString().trim()) }
             .setOnDismissListener { currentOnDismiss() }
             .create()
+        input.setOnEditorActionListener { _, actionId, event ->
+            val confirm = actionId == EditorInfo.IME_ACTION_DONE ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (confirm) {
+                currentOnSubmit(input.text.toString().trim())
+                dialog.dismiss()
+            }
+            confirm
+        }
         dialog.show()
         input.requestFocus()
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)

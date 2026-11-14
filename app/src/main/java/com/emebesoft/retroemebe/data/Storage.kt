@@ -16,6 +16,18 @@ internal class StorageAccess(context: Context) {
     fun canRead(): Boolean = supported &&
         context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
         PackageManager.PERMISSION_GRANTED
+
+    fun canWrite(): Boolean = supported &&
+        context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+        PackageManager.PERMISSION_GRANTED
+
+    companion object {
+        /** Both are asked together; reading is enough for the library, writing is for copying ROMs. */
+        val permissions = arrayOf(
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        )
+    }
 }
 
 /** Lists storage locations and subfolders for the folder picker. */

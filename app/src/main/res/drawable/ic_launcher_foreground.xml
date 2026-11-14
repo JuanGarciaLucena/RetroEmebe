@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RetroEmebe icon: a cross-shaped pad and two buttons over a bar. Original design. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:translateX="12.42"
+        android:translateY="8.79">
+        <path android:fillColor="#FFF3F5FA" android:pathData="M21,52h40a3,3 0 0 1 3,3v10a3,3 0 0 1 -3,3h-40a3,3 0 0 1 -3,-3v-10a3,3 0 0 1 3,-3zM36,37h10a3,3 0 0 1 3,3v40a3,3 0 0 1 -3,3h-10a3,3 0 0 1 -3,-3v-40a3,3 0 0 1 3,-3z" />
+        <path android:fillColor="#FFD9FC8F" android:pathData="M88,50a10,10 0 1 0 20,0a10,10 0 1 0 -20,0z" />
+        <path android:fillColor="#FF97A9C9" android:pathData="M72,70a10,10 0 1 0 20,0a10,10 0 1 0 -20,0z" />
+        <path android:fillColor="#FFD9FC8F" android:pathData="M20,96h80a2,2 0 0 1 2,2v0a2,2 0 0 1 -2,2h-80a2,2 0 0 1 -2,-2v-0a2,2 0 0 1 2,-2z" />
+    </group>
+</vector>

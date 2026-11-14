@@ -186,11 +186,11 @@ internal fun GamesScreen(
                     val entry = metadata[currentGame.file.path]
                     GamePanel(
                         modifier = Modifier.weight(0.53f).fillMaxHeight(),
-                        label = active.name,
                         title = entry?.title ?: currentGame.title,
-                        detail = entry?.description?.ifBlank { null } ?: currentGame.file.name,
+                        year = entry?.year,
+                        // Without scraped data, the file name at least tells which ROM it is.
+                        detail = if (entry == null) currentGame.file.name else entry.description,
                         cover = entry?.cover,
-                        onPlay = { onIntent(LibraryIntent.Play(currentGame)) },
                     )
                 }
             }
@@ -201,11 +201,11 @@ internal fun GamesScreen(
 @Composable
 internal fun GamePanel(
     modifier: Modifier,
-    label: String,
     title: String,
     detail: String,
+    label: String? = null,
+    year: String? = null,
     cover: File? = null,
-    onPlay: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -232,27 +232,27 @@ internal fun GamePanel(
                 )
             }
         }
+        // With a cover, the texts start at the top, level with it; without one, they stay centred.
         Row(
-            modifier = Modifier.fillMaxSize().padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize().padding(22.dp),
+            verticalAlignment = if (cover != null) Alignment.Top else Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (cover != null) key(cover) {
-                CoverImage(cover, Modifier.fillMaxHeight(0.86f).weight(0.35f))
+                CoverImage(cover, Modifier.fillMaxHeight().weight(0.4f), Alignment.TopCenter)
             }
-            Column(
-                modifier = Modifier.weight(if (cover == null) 1f else 0.65f),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    label,
-                    color = colors.primary,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(8.dp))
+            Column(modifier = Modifier.weight(if (cover == null) 1f else 0.6f)) {
+                if (label != null) {
+                    Text(
+                        label,
+                        color = colors.primary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
                 Text(
                     title,
                     color = colors.onBackground,
@@ -262,13 +262,26 @@ internal fun GamePanel(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (detail.isNotBlank()) {
+                if (!year.isNullOrBlank()) {
                     Spacer(Modifier.height(6.dp))
-                    Text(detail, color = colors.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        year,
+                        color = colors.primary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-                if (onPlay != null) {
+                if (detail.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
-                    TvButton("Jugar", onPlay, Modifier.width(114.dp), highlighted = true)
+                    Text(
+                        detail,
+                        color = colors.onSurfaceVariant,
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
+                        maxLines = 10,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -276,7 +289,7 @@ internal fun GamePanel(
 }
 
 @Composable
-private fun CoverImage(file: File, modifier: Modifier) {
+internal fun CoverImage(file: File, modifier: Modifier, alignment: Alignment = Alignment.Center) {
     val bitmap by produceState<ImageBitmap?>(null, file) {
         value = withContext(Dispatchers.IO) {
             runCatching {
@@ -290,7 +303,7 @@ private fun CoverImage(file: File, modifier: Modifier) {
             }.getOrNull()
         }
     }
-    Box(modifier, contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = alignment) {
         bitmap?.let { Image(it, contentDescription = "Carátula", contentScale = ContentScale.Fit) }
     }
 }

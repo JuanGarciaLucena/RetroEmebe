@@ -69,6 +69,20 @@ internal fun SystemEditorScreen(state: EditorState, onIntent: (EditorIntent) -> 
                 }
             }
             item { EditorField(SystemField.CORE, state.core, onIntent) }
+            state.detectedCore?.let { detected ->
+                item {
+                    Text(
+                        when {
+                            state.coreTyped && detected != state.core ->
+                                "RetroArch usa «$detected» para estos juegos, pero se usará el núcleo que has escrito."
+                            state.coreTyped -> "RetroArch también usa «$detected» para estos juegos."
+                            else -> "Detectado en RetroArch: «$detected». Se usará ese al jugar."
+                        },
+                        color = colors.onSurfaceVariant,
+                        fontSize = 14.sp,
+                    )
+                }
+            }
             item { EditorField(SystemField.EXTENSIONS, state.extensions, onIntent) }
             if (state.customized) {
                 item { TvButton("Restaurar valores por defecto", { onIntent(EditorIntent.ResetDefaults) }) }

@@ -4,7 +4,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.BufferedReader
 
-internal data class DatGame(val title: String, val description: String)
+internal data class DatGame(val title: String, val description: String, val year: String)
 internal data class RomHash(val crc: Long, val size: Long)
 
 internal class LibretroDat(private val arcade: Boolean) {
@@ -75,13 +75,12 @@ internal class LibretroDat(private val arcade: Boolean) {
         val name = fields["name"] ?: return
         val description = fields["description"]?.takeIf { it.isNotBlank() && it != name }
         val title = if (arcade) description ?: name else name
+        // The year goes apart; the description is the synopsis, or genre and publisher when there is none.
+        val year = (fields["releaseyear"] ?: fields["year"])?.trim().orEmpty()
         val summary = fields["synopsis"]?.takeIf(String::isNotBlank)
-            ?: description.takeUnless { arcade }
-            ?: listOfNotNull(
-                fields["genre"], fields["publisher"] ?: fields["manufacturer"],
-                fields["releaseyear"] ?: fields["year"],
-            ).filter(String::isNotBlank).joinToString(" · ")
-        val game = DatGame(title, summary)
+            ?: listOfNotNull(fields["genre"], fields["publisher"] ?: fields["manufacturer"])
+                .filter(String::isNotBlank).joinToString(" · ")
+        val game = DatGame(title, summary, year)
         names.putIfAbsent(normalizedName(name), game)
         for (rom in roms) {
             rom["name"]?.substringBeforeLast('.')?.let {

@@ -1,4 +1,7 @@
 <resources>
 
-    <style name="Theme.RetroEmebe" parent="Theme.AppCompat.DayNight.NoActionBar" />
+    <style name="Theme.RetroEmebe" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <!-- No white flash on start: the window already shows the icon on the app's background. -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
 </resources>

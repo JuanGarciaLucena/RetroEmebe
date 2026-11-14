@@ -15,6 +15,8 @@ internal data class GameMetadata(
     val title: String,
     val description: String,
     val cover: File?,
+    /** Release year as the database writes it ("1994", "199?"); empty when unknown. */
+    val year: String = "",
 )
 
 internal data class CachedGame(val metadata: GameMetadata?)
@@ -47,7 +49,7 @@ internal class ScraperStore(context: Context) {
             val coverKey = json.optString("cover")
             val cover = coverKey.takeIf { it.matches(coverKeyPattern) }
                 ?.let { coverFile(it).takeIf(File::isFile) ?: return null }
-            CachedGame(GameMetadata(title, json.optString("description"), cover))
+            CachedGame(GameMetadata(title, json.optString("description"), cover, json.optString("year")))
         } catch (_: IOException) {
             null
         } catch (_: JSONException) {
@@ -80,6 +82,7 @@ internal class ScraperStore(context: Context) {
             .put("modified", version.modified)
             .put("title", match?.title.orEmpty())
             .put("description", match?.description.orEmpty())
+            .put("year", match?.year.orEmpty())
             .put("cover", cover?.name.orEmpty())
         writeAtomically(recordFile(system, platform, game), json.toString().toByteArray())
     }

@@ -17,6 +17,10 @@ internal data class EditorState(
     val editingField: SystemField? = null,
     /** True when the system has adjustments, so it can go back to the defaults. */
     val customized: Boolean = false,
+    /** Core RetroArch used for this system's games, from its history; null if never played there. */
+    val detectedCore: String? = null,
+    /** The user typed a core, so the detected one is not used. */
+    val coreTyped: Boolean = false,
 ) {
     fun value(field: SystemField): String = when (field) {
         SystemField.NAME -> name

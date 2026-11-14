@@ -34,6 +34,18 @@ android {
     buildFeatures {
         compose = true
     }
+    packaging {
+        resources {
+            // Metadata repeated by smbj's dependencies; Android does not need it.
+            excludes += setOf(
+                "META-INF/versions/9/module-info.class",
+                "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+            )
+        }
+    }
 }
 
 dependencies {
@@ -50,6 +62,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     implementation(libs.androidx.tv.foundation)
     implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.documentfile)
+    implementation(libs.smbj)
+    implementation(libs.androidsvg)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
