@@ -3,6 +3,7 @@
 package com.emebesoft.retroemebe.ui.library
 
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,45 +60,37 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** Games of the active system: alphabetical list on the left, details and cover on the right. */
 @Composable
-internal fun LibraryScreen(
+internal fun GamesScreen(
     state: LibraryState,
     onIntent: (LibraryIntent) -> Unit,
-    onAddSystem: () -> Unit,
     onEditSystem: () -> Unit,
     onOpenScraper: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    val systems = state.systems
-    val active = state.active
+    BackHandler(onBack = onBack)
+    val active = state.active ?: return
     val games = state.games
     val metadata = state.metadata
     val selectedPath = state.selectedPath
     val loading = state.loading
-    val message = state.message
-    val showStorageAction = state.showStorageAction
+    val message = state.gamesMessage
     val colors = MaterialTheme.colorScheme
     val primaryFocus = remember { FocusRequester() }
     val gameFocus = remember { FocusRequester() }
-    val systemsState = rememberLazyListState()
     val gamesState = rememberLazyListState()
     val selectedIndex = games.indexOfFirst { it.file.path == selectedPath }
     val currentGame = games.getOrNull(selectedIndex) ?: games.firstOrNull()
-    val activeIndex = systems.indexOfFirst { it.id == active?.id }
     var focusOnGameLoad by remember { mutableStateOf(true) }
 
-    LaunchedEffect(activeIndex) {
-        if (activeIndex >= 0) systemsState.scrollToItem(activeIndex)
-    }
-    LaunchedEffect(active?.id, showStorageAction) {
-        if (showStorageAction || active == null) primaryFocus.requestFocus()
-    }
     LaunchedEffect(games, loading) {
         if (games.isNotEmpty() && focusOnGameLoad) {
             gamesState.scrollToItem(selectedIndex.coerceAtLeast(0))
             withFrameNanos { }
             gameFocus.requestFocus()
             focusOnGameLoad = false
-        } else if (games.isEmpty() && !loading && active != null && !showStorageAction) {
+        } else if (games.isEmpty()) {
             primaryFocus.requestFocus()
         }
     }
@@ -109,67 +102,35 @@ internal fun LibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                "RetroEmebe",
+                active.name,
                 modifier = Modifier.weight(1f),
                 color = colors.onBackground,
                 fontSize = 29.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-0.8).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (state.canScrape) TvButton("Scraper", onOpenScraper)
-            if (active != null && !showStorageAction) {
-                TvButton("Recargar", {
-                    focusOnGameLoad = true
-                    onIntent(LibraryIntent.Refresh)
-                })
-                TvButton("Editar", onEditSystem, Modifier.focusRequester(primaryFocus))
-            }
-            TvButton(
-                "+ Sistema",
-                onAddSystem,
-                if (active == null && !showStorageAction) Modifier.focusRequester(primaryFocus)
-                else Modifier,
-            )
+            TvButton("Recargar", {
+                focusOnGameLoad = true
+                onIntent(LibraryIntent.ReloadGames)
+            })
+            TvButton("Editar", onEditSystem, Modifier.focusRequester(primaryFocus))
         }
 
-        if (systems.isNotEmpty()) {
-            LazyRow(
-                state = systemsState,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                items(systems, key = { it.id }) { system ->
-                    TvButton(
-                        label = system.name,
-                        onClick = {
-                            if (active?.id != system.id) focusOnGameLoad = true
-                            onIntent(LibraryIntent.SelectSystem(system.id))
-                        },
-                        highlighted = system.id == active?.id,
-                    )
-                }
-            }
-        }
-
-        if (message != null) {
-            Text(message, color = if (showStorageAction) colors.onSurfaceVariant else colors.error)
-        }
-        if (showStorageAction) {
-            TvButton(
-                "Permitir acceso a las ROMs",
-                { onIntent(LibraryIntent.RequestStorage) },
-                Modifier.focusRequester(primaryFocus),
+        state.scrapeNotice?.let { notice ->
+            Text(
+                notice,
+                color = if (state.scrapeFailed) colors.error else colors.onSurfaceVariant,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        if (message != null) Text(message, color = colors.error)
 
-        if (active == null) {
-            GamePanel(
-                modifier = Modifier.weight(1f),
-                label = "Tu biblioteca",
-                title = "Añade tu primera consola",
-                detail = "Selecciona su carpeta de ROMs y el núcleo que usas en RetroArch.",
-            )
-        } else if (games.isEmpty()) {
+        if (games.isEmpty()) {
             GamePanel(
                 modifier = Modifier.weight(1f),
                 label = active.name,
@@ -178,7 +139,7 @@ internal fun LibraryScreen(
                     message != null -> "Biblioteca no disponible"
                     else -> "No hay juegos en esta carpeta"
                 },
-                detail = if (showStorageAction) "" else active.folder,
+                detail = active.folder,
             )
         } else {
             Row(
@@ -238,7 +199,7 @@ internal fun LibraryScreen(
 }
 
 @Composable
-private fun GamePanel(
+internal fun GamePanel(
     modifier: Modifier,
     label: String,
     title: String,

@@ -1,4 +1,4 @@
-package com.emebesoft.retroemebe.scraper
+package com.emebesoft.retroemebe.ui.components
 
 import android.graphics.Typeface
 import android.widget.ScrollView
@@ -6,16 +6,16 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 
+/** Scrollable monospace text, used for stack traces. Shown while it is in the composition. */
 @Composable
-internal fun ScrapeErrorDialog(
-    details: String,
-    title: String = "Error de scraping",
-    onClose: () -> Unit,
-) {
+internal fun ErrorDetailsDialog(title: String, details: String, onClose: () -> Unit) {
     val context = LocalContext.current
-    DisposableEffect(details, title) {
+    val currentOnClose by rememberUpdatedState(onClose)
+    DisposableEffect(title, details) {
         val padding = (20 * context.resources.displayMetrics.density).toInt()
         val content = ScrollView(context).apply {
             isFocusable = true
@@ -30,7 +30,7 @@ internal fun ScrapeErrorDialog(
             .setTitle(title)
             .setView(content)
             .setPositiveButton("Cerrar", null)
-            .setOnDismissListener { onClose() }
+            .setOnDismissListener { currentOnClose() }
             .show()
         content.requestFocus()
         onDispose {

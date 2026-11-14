@@ -49,3 +49,22 @@ internal fun scanGames(system: GameSystem, onDirectory: ((File) -> Unit)? = null
     return games.sortedWith(compareBy({ it.title.lowercase(Locale.ROOT) }, { it.file.path }))
 }
 
+/** True as soon as one file with a matching extension is found, looking into subfolders too. */
+internal fun hasGames(root: File, extensions: Set<String>): Boolean {
+    val visited = mutableSetOf<String>()
+    val directories = ArrayDeque<File>()
+    directories.add(root)
+    while (directories.isNotEmpty()) {
+        val directory = directories.removeFirst()
+        if (!visited.add(directory.canonicalPath)) continue
+        for (file in directory.listFiles().orEmpty()) {
+            if (file.isHidden) continue
+            if (file.isDirectory) {
+                if (file.name.lowercase(Locale.ROOT) !in systemDirectories) directories.add(file)
+            } else if (file.extension.lowercase(Locale.ROOT) in extensions && file.isFile) {
+                return true
+            }
+        }
+    }
+    return false
+}

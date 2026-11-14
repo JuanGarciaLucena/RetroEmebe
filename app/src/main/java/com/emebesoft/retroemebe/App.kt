@@ -2,11 +2,13 @@ package com.emebesoft.retroemebe
 
 import android.app.Application
 import android.content.Context
+import com.emebesoft.retroemebe.data.DeviceSettings
 import com.emebesoft.retroemebe.data.FolderBrowser
 import com.emebesoft.retroemebe.data.GameScanner
 import com.emebesoft.retroemebe.data.RetroArchLauncher
 import com.emebesoft.retroemebe.data.StorageAccess
 import com.emebesoft.retroemebe.data.SystemRepository
+import com.emebesoft.retroemebe.scraper.ScrapeManager
 import com.emebesoft.retroemebe.scraper.ScraperStore
 
 class RetroEmebeApp : Application() {
@@ -23,10 +25,9 @@ internal class AppContainer(context: Context) {
     val systems = SystemRepository(context)
     val scanner = GameScanner()
     val scraperStore = ScraperStore(context)
+    val scrapeManager = ScrapeManager(scraperStore)
     val launcher = RetroArchLauncher(context)
     val storage = StorageAccess(context)
     val folders = FolderBrowser(context)
+    val deviceSettings = DeviceSettings(context)
 }
-
-internal val Context.appContainer: AppContainer
-    get() = (applicationContext as RetroEmebeApp).container

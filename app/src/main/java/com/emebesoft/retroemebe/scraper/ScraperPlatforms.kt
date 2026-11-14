@@ -63,6 +63,11 @@ internal fun suggestedPlatform(systemName: String): ScraperPlatform? {
         "atarilynx", "lynx" -> "Atari - Lynx"
         "neogeo", "snkneogeo" -> "SNK - Neo Geo"
         "neogeocd", "snkneogeocd" -> "SNK - Neo Geo CD"
+        "ngp", "neogeopocket" -> "SNK - Neo Geo Pocket"
+        "ngpc", "neogeopocketcolor" -> "SNK - Neo Geo Pocket Color"
+        "wonderswan" -> "Bandai - WonderSwan"
+        "wonderswancolor" -> "Bandai - WonderSwan Color"
+        "msx" -> "Microsoft - MSX"
         else -> return null
     }
     return ScraperPlatform(name)

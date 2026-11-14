@@ -2,6 +2,16 @@
 
 package com.emebesoft.retroemebe.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,5 +64,35 @@ internal fun TvButton(
         scale = ButtonDefaults.scale(focusedScale = 1.03f),
     ) {
         Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Square button with a vector icon, tinted like [TvButton]'s text. */
+@Composable
+internal fun TvIconButton(
+    @DrawableRes icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var focused by remember { mutableStateOf(false) }
+    Button(
+        onClick = onClick,
+        modifier = modifier.onFocusChanged { focused = it.isFocused },
+        colors = ButtonDefaults.colors(
+            containerColor = scheme.surface,
+            contentColor = scheme.onSurface,
+            focusedContainerColor = scheme.primary,
+            focusedContentColor = scheme.onPrimary,
+        ),
+        scale = ButtonDefaults.scale(focusedScale = 1.08f),
+    ) {
+        Image(
+            painter = painterResource(icon),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(22.dp),
+            colorFilter = ColorFilter.tint(if (focused) scheme.onPrimary else scheme.onSurface),
+        )
     }
 }

@@ -9,14 +9,19 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.emebesoft.retroemebe.Game
 import com.emebesoft.retroemebe.RetroEmebeApp
+import com.emebesoft.retroemebe.data.DeviceSettings
 import com.emebesoft.retroemebe.data.GameScanner
 import com.emebesoft.retroemebe.data.RetroArchLauncher
 import com.emebesoft.retroemebe.data.StorageAccess
 import com.emebesoft.retroemebe.data.SystemRepository
+import com.emebesoft.retroemebe.scraper.GameMetadata
+import com.emebesoft.retroemebe.scraper.ScrapeManager
+import com.emebesoft.retroemebe.scraper.ScrapeTask
 import com.emebesoft.retroemebe.scraper.ScraperStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +30,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
 
 internal class LibraryViewModel(
     private val savedState: SavedStateHandle,
@@ -33,9 +40,12 @@ internal class LibraryViewModel(
     private val scraperStore: ScraperStore,
     private val launcher: RetroArchLauncher,
     private val storage: StorageAccess,
+    private val scrapeManager: ScrapeManager,
+    private val deviceSettings: DeviceSettings,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         LibraryState(
+            rootFolder = repository.rootFolder.value,
             systems = repository.systems.value,
             activeId = savedState[KEY_ACTIVE],
             selectedPath = savedState[KEY_SELECTED],
@@ -48,16 +58,35 @@ internal class LibraryViewModel(
     private val _effects = Channel<LibraryEffect>(Channel.BUFFERED)
     val effects: Flow<LibraryEffect> = _effects.receiveAsFlow()
 
+    private var analyzeJob: Job? = null
     private var scanJob: Job? = null
     private var metadataJob: Job? = null
 
     init {
+        // The folder is only analysed on demand (Refresh or a new ROM folder); here the last result is used.
         loadGames()
+        observeScrape()
         viewModelScope.launch {
             repository.systems.collect { systems ->
                 val before = _state.value.active
                 setState { it.copy(systems = systems) }
                 if (_state.value.active != before) loadGames()
+            }
+        }
+        viewModelScope.launch {
+            repository.rootFolder.collect { root -> setState { it.copy(rootFolder = root) } }
+        }
+    }
+
+    private fun observeScrape() {
+        viewModelScope.launch {
+            var previous: ScrapeTask? = null
+            scrapeManager.task.collect { task ->
+                setState { it.copy(scrape = task) }
+                // A scan that ends while the library is visible brings its new covers and titles.
+                val ended = previous?.isActive == true && task?.isActive != true
+                if (ended && previous?.systemId == _state.value.active?.id) loadMetadata()
+                previous = task
             }
         }
     }
@@ -71,7 +100,18 @@ internal class LibraryViewModel(
             }
             is LibraryIntent.Play -> play(intent.game)
             LibraryIntent.Refresh -> {
-                setState { it.copy(canRead = storage.canRead(), actionError = null) }
+                setState { it.copy(canRead = storage.canRead(), actionError = null, settingsOpen = false) }
+                analyze()
+            }
+            LibraryIntent.OpenSettings -> setState { it.copy(settingsOpen = true, settingsError = null) }
+            LibraryIntent.CloseSettings -> setState { it.copy(settingsOpen = false) }
+            LibraryIntent.OpenDeviceSettings -> {
+                val error = deviceSettings.open()
+                // On failure the menu stays open to show why.
+                setState { it.copy(settingsOpen = error != null, settingsError = error) }
+            }
+            LibraryIntent.ReloadGames -> {
+                setState { it.copy(actionError = null) }
                 loadGames()
             }
             LibraryIntent.RequestStorage -> _effects.trySend(LibraryEffect.RequestStoragePermission)
@@ -80,27 +120,25 @@ internal class LibraryViewModel(
                 loadGames()
             }
             LibraryIntent.ScrapeFinished -> loadMetadata()
-            is LibraryIntent.SystemSaved -> {
-                setState { state ->
-                    state.copy(
-                        systems = repository.systems.value,
-                        activeId = intent.id,
-                        selectedPath = state.selectedPath.takeIf { state.active?.id == intent.id },
-                        actionError = null,
-                    )
+            is LibraryIntent.SetRootFolder -> {
+                if (repository.setRootFolder(intent.path)) {
+                    setState {
+                        it.copy(
+                            rootFolder = repository.rootFolder.value,
+                            systems = repository.systems.value,
+                            activeId = null,
+                            selectedPath = null,
+                            actionError = null,
+                        )
+                    }
+                    analyze()
+                } else {
+                    setState { it.copy(actionError = "No se pudo guardar la carpeta de ROMs.") }
                 }
-                loadGames()
             }
-            is LibraryIntent.SystemDeleted -> {
-                setState { state ->
-                    val wasActive = state.active?.id == intent.id
-                    val systems = repository.systems.value
-                    state.copy(
-                        systems = systems,
-                        activeId = if (wasActive) systems.firstOrNull()?.id else state.activeId,
-                        selectedPath = if (wasActive) null else state.selectedPath,
-                        actionError = null,
-                    )
+            is LibraryIntent.SystemSaved -> {
+                setState {
+                    it.copy(systems = repository.systems.value, activeId = intent.id, actionError = null)
                 }
                 loadGames()
             }
@@ -120,6 +158,30 @@ internal class LibraryViewModel(
         setState { it.copy(actionError = error) }
     }
 
+    /** Detects the systems with games in the ROM folder, then reloads the active one. */
+    private fun analyze() {
+        analyzeJob?.cancel()
+        if (!_state.value.canRead || repository.rootFolder.value == null) {
+            loadGames()
+            return
+        }
+        setState { it.copy(analyzing = true, analysisError = null) }
+        analyzeJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val context = coroutineContext
+                runCatching { repository.analyze { context.ensureActive() } }
+            }
+            setState {
+                it.copy(
+                    analyzing = false,
+                    systems = repository.systems.value,
+                    analysisError = result.exceptionOrNull()?.localizedMessage,
+                )
+            }
+            loadGames()
+        }
+    }
+
     private fun loadGames() {
         scanJob?.cancel()
         metadataJob?.cancel()
@@ -131,32 +193,40 @@ internal class LibraryViewModel(
         }
         setState { it.copy(games = emptyList(), metadata = emptyMap(), loading = true, scanError = null) }
         scanJob = viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { scanner.scan(system) } }
-            val games = result.getOrDefault(emptyList())
+            // Metadata is read before showing the list so it appears once, already in its final order.
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val games = scanner.scan(system)
+                    val metadata = scraperStore.metadataFor(system, games)
+                    sortByTitle(games, metadata) to metadata
+                }
+            }
+            val (games, metadata) = result.getOrDefault(emptyList<Game>() to emptyMap<String, GameMetadata>())
             setState { state ->
                 state.copy(
                     games = games,
+                    metadata = metadata,
                     loading = false,
                     scanError = result.exceptionOrNull()?.localizedMessage,
                     selectedPath = state.selectedPath?.takeIf { path -> games.any { it.file.path == path } },
                 )
             }
-            loadMetadata()
         }
     }
 
+    /** Reloads titles and covers after scraping, keeping the list in alphabetical order. */
     private fun loadMetadata() {
         metadataJob?.cancel()
         val current = _state.value
         val system = current.active
         val games = current.games
-        if (system == null || games.isEmpty()) {
-            setState { it.copy(metadata = emptyMap()) }
-            return
-        }
+        if (system == null || games.isEmpty()) return
         metadataJob = viewModelScope.launch {
-            val metadata = withContext(Dispatchers.IO) { scraperStore.metadataFor(system, games) }
-            setState { it.copy(metadata = metadata) }
+            val (sorted, metadata) = withContext(Dispatchers.IO) {
+                val metadata = scraperStore.metadataFor(system, games)
+                sortByTitle(games, metadata) to metadata
+            }
+            setState { if (it.games == games) it.copy(games = sorted, metadata = metadata) else it }
         }
     }
 
@@ -183,8 +253,22 @@ internal class LibraryViewModel(
                     scraperStore = container.scraperStore,
                     launcher = container.launcher,
                     storage = container.storage,
+                    scrapeManager = container.scrapeManager,
+                    deviceSettings = container.deviceSettings,
                 )
             }
         }
     }
+}
+
+/**
+ * Alphabetical order by the title on screen (the scraped one when there is one),
+ * ignoring case and accents. Collator is not thread-safe, so each call makes its own.
+ */
+private fun sortByTitle(games: List<Game>, metadata: Map<String, GameMetadata>): List<Game> {
+    val collator = Collator.getInstance(Locale.forLanguageTag("es-ES")).apply { strength = Collator.PRIMARY }
+    return games.sortedWith(
+        compareBy<Game, String>(collator) { metadata[it.file.path]?.title ?: it.title }
+            .thenBy { it.file.path }
+    )
 }

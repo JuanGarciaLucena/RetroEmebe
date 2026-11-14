@@ -26,7 +26,8 @@ internal class ScraperStore(context: Context) {
     private val preferences = context.getSharedPreferences("libretro-scraper", Context.MODE_PRIVATE)
 
     fun platform(system: GameSystem): ScraperPlatform? =
-        preferences.getString(system.id, null)?.let(::ScraperPlatform) ?: suggestedPlatform(system.name)
+        preferences.getString(system.id, null)?.let(::ScraperPlatform)
+            ?: suggestedPlatform(system.id) ?: suggestedPlatform(system.name)
 
     fun setPlatform(system: GameSystem, platform: ScraperPlatform): Boolean =
         preferences.edit().putString(system.id, platform.name).commit()
