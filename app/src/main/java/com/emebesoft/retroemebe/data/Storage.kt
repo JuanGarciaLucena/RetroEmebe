@@ -18,6 +18,19 @@ internal class StorageAccess(context: Context) {
         PackageManager.PERMISSION_GRANTED
 }
 
+/** Lists storage locations and subfolders for the folder picker. */
+internal class FolderBrowser(context: Context) {
+    private val context = context.applicationContext
+
+    fun roots(): List<File> = storageRoots(context)
+
+    fun list(directory: File): List<File> {
+        val entries = checkNotNull(directory.listFiles()) { "No se puede abrir esta carpeta." }
+        return entries.filter { it.isDirectory && !it.isHidden }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    }
+}
+
 internal fun storageRoots(context: Context): List<File> {
     val internal = Environment.getExternalStorageDirectory()
     val removable = context.getExternalFilesDirs(null)

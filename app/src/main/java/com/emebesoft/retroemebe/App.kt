@@ -2,6 +2,7 @@ package com.emebesoft.retroemebe
 
 import android.app.Application
 import android.content.Context
+import com.emebesoft.retroemebe.data.FolderBrowser
 import com.emebesoft.retroemebe.data.GameScanner
 import com.emebesoft.retroemebe.data.RetroArchLauncher
 import com.emebesoft.retroemebe.data.StorageAccess
@@ -24,6 +25,7 @@ internal class AppContainer(context: Context) {
     val scraperStore = ScraperStore(context)
     val launcher = RetroArchLauncher(context)
     val storage = StorageAccess(context)
+    val folders = FolderBrowser(context)
 }
 
 internal val Context.appContainer: AppContainer
