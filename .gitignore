@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signing keys and private configuration: never in the repository.
+*.jks
+*.keystore
+.env
+# Kotlin compiler caches.
+.kotlin/
