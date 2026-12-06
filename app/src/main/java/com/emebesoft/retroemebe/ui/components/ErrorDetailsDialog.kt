@@ -1,5 +1,7 @@
 package com.emebesoft.retroemebe.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.emebesoft.retroemebe.R
 import android.graphics.Typeface
 import android.widget.ScrollView
 import android.widget.TextView
@@ -15,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 internal fun ErrorDetailsDialog(title: String, details: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val currentOnClose by rememberUpdatedState(onClose)
+    val close = stringResource(R.string.common_close)
     DisposableEffect(title, details) {
         val padding = (20 * context.resources.displayMetrics.density).toInt()
         val content = ScrollView(context).apply {
@@ -29,7 +32,7 @@ internal fun ErrorDetailsDialog(title: String, details: String, onClose: () -> U
         val dialog = AlertDialog.Builder(context)
             .setTitle(title)
             .setView(content)
-            .setPositiveButton("Cerrar", null)
+            .setPositiveButton(close, null)
             .setOnDismissListener { currentOnClose() }
             .show()
         content.requestFocus()

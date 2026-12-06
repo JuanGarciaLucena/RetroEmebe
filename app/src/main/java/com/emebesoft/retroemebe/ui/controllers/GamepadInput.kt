@@ -121,7 +121,8 @@ internal object GamepadInput {
         return dpad && (event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_JOYSTICK))
     }
 
-    private fun deviceName(device: InputDevice?): String = device?.name ?: "Mando"
+    /** The controller's own name; empty when Android gives none (the screen shows a generic name). */
+    private fun deviceName(device: InputDevice?): String = device?.name.orEmpty()
 }
 
 /** While [enabled], every controller button goes to [onEvent] instead of the screen. */

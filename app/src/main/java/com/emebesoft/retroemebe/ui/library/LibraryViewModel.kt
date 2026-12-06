@@ -1,26 +1,28 @@
 package com.emebesoft.retroemebe.ui.library
 
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.model.toUiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import com.emebesoft.retroemebe.BuildConfig
+import com.emebesoft.retroemebe.data.Gamelists
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.emebesoft.retroemebe.Game
-import com.emebesoft.retroemebe.RetroEmebeApp
+import com.emebesoft.retroemebe.model.Game
 import com.emebesoft.retroemebe.data.DeviceSettings
 import com.emebesoft.retroemebe.data.GameScanner
-import com.emebesoft.retroemebe.data.RetroArchLauncher
-import com.emebesoft.retroemebe.data.RetroArchCores
-import com.emebesoft.retroemebe.GameSystem
+import com.emebesoft.retroemebe.data.retroarch.RetroArchLauncher
+import com.emebesoft.retroemebe.data.retroarch.RetroArchCores
+import com.emebesoft.retroemebe.model.GameSystem
 import com.emebesoft.retroemebe.data.StorageAccess
 import com.emebesoft.retroemebe.data.SystemInfoRepository
 import com.emebesoft.retroemebe.data.SystemRepository
-import com.emebesoft.retroemebe.scraper.GameMetadata
-import com.emebesoft.retroemebe.scraper.ScrapeManager
-import com.emebesoft.retroemebe.scraper.ScrapeTask
-import com.emebesoft.retroemebe.scraper.ScraperStore
+import com.emebesoft.retroemebe.data.scraper.GameMetadata
+import com.emebesoft.retroemebe.data.scraper.ScrapeManager
+import com.emebesoft.retroemebe.data.scraper.ScrapeTask
+import com.emebesoft.retroemebe.data.scraper.ScraperStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -36,7 +38,8 @@ import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.Locale
 
-internal class LibraryViewModel(
+@HiltViewModel
+internal class LibraryViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     private val repository: SystemRepository,
     private val scanner: GameScanner,
@@ -47,6 +50,7 @@ internal class LibraryViewModel(
     private val deviceSettings: DeviceSettings,
     private val systemInfo: SystemInfoRepository,
     private val retroArchCores: RetroArchCores,
+    private val gamelists: Gamelists,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         LibraryState(
@@ -140,7 +144,7 @@ internal class LibraryViewModel(
                     }
                     analyze()
                 } else {
-                    setState { it.copy(actionError = "No se pudo guardar la carpeta de ROMs.") }
+                    setState { it.copy(actionError = UiText.res(R.string.library_error_save_root)) }
                 }
             }
             is LibraryIntent.SystemSaved -> {
@@ -155,6 +159,8 @@ internal class LibraryViewModel(
     /** Shows what is on disk at once, then downloads what is missing, one system at a time. */
     private fun loadSystemInfo(systems: List<GameSystem>) {
         infoJob?.cancel()
+        // The Google Play version does not use Wikipedia at all: nothing is read or downloaded.
+        if (!BuildConfig.WIKIPEDIA) return
         infoJob = viewModelScope.launch {
             val keys = systems.map { it.id }
             val cached = withContext(Dispatchers.IO) {
@@ -213,7 +219,7 @@ internal class LibraryViewModel(
                 it.copy(
                     analyzing = false,
                     systems = repository.systems.value,
-                    analysisError = result.exceptionOrNull()?.localizedMessage,
+                    analysisError = result.exceptionOrNull()?.toUiText(R.string.library_error_unknown),
                 )
             }
             loadGames()
@@ -235,7 +241,7 @@ internal class LibraryViewModel(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val games = scanner.scan(system)
-                    val metadata = scraperStore.metadataFor(system, games)
+                    val metadata = metadataFor(system, games)
                     sortByTitle(games, metadata) to metadata
                 }
             }
@@ -245,7 +251,7 @@ internal class LibraryViewModel(
                     games = games,
                     metadata = metadata,
                     loading = false,
-                    scanError = result.exceptionOrNull()?.localizedMessage,
+                    scanError = result.exceptionOrNull()?.toUiText(R.string.library_error_unknown),
                     selectedPath = state.selectedPath?.takeIf { path -> games.any { it.file.path == path } },
                 )
             }
@@ -261,7 +267,7 @@ internal class LibraryViewModel(
         if (system == null || games.isEmpty()) return
         metadataJob = viewModelScope.launch {
             val (sorted, metadata) = withContext(Dispatchers.IO) {
-                val metadata = scraperStore.metadataFor(system, games)
+                val metadata = metadataFor(system, games)
                 sortByTitle(games, metadata) to metadata
             }
             setState { if (it.games == games) it.copy(games = sorted, metadata = metadata) else it }
@@ -276,28 +282,19 @@ internal class LibraryViewModel(
         savedState[KEY_SELECTED] = state.selectedPath
     }
 
+    /**
+     * What is known of each game: the user's own gamelist.xml, and on top of it what the scraper
+     * saved, where this version has one. Blocking: call it off the main thread.
+     */
+    private fun metadataFor(system: GameSystem, games: List<Game>): Map<String, GameMetadata> {
+        val fromGamelist = runCatching { gamelists.read(system, games) }.getOrDefault(emptyMap())
+        if (!BuildConfig.SCRAPER) return fromGamelist
+        return fromGamelist + scraperStore.metadataFor(system, games)
+    }
+
     companion object {
         private const val KEY_ACTIVE = "activeId"
         private const val KEY_SELECTED = "selectedPath"
-
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as RetroEmebeApp
-                val container = app.container
-                LibraryViewModel(
-                    savedState = createSavedStateHandle(),
-                    repository = container.systems,
-                    scanner = container.scanner,
-                    scraperStore = container.scraperStore,
-                    launcher = container.launcher,
-                    storage = container.storage,
-                    scrapeManager = container.scrapeManager,
-                    deviceSettings = container.deviceSettings,
-                    systemInfo = container.systemInfo,
-                    retroArchCores = container.retroArchCores,
-                )
-            }
-        }
     }
 }
 

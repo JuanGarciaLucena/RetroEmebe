@@ -1,3 +1,434 @@
 <resources>
     <string name="app_name">RetroEmebe</string>
+
+    <!-- Común -->
+    <string name="common_unknown_error">error desconocido</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_save">Guardar</string>
+    <string name="common_saving">Guardando…</string>
+    <string name="common_none">Ninguno</string>
+
+    <!-- RetroArch: botones del RetroPad, combinaciones del menú y errores -->
+    <string name="retroarch_button_b">B (abajo)</string>
+    <string name="retroarch_button_a">A (derecha)</string>
+    <string name="retroarch_button_y">Y (izquierda)</string>
+    <string name="retroarch_button_x">X (arriba)</string>
+    <string name="retroarch_button_l1">L1</string>
+    <string name="retroarch_button_r1">R1</string>
+    <string name="retroarch_button_l2">L2</string>
+    <string name="retroarch_button_r2">R2</string>
+    <string name="retroarch_button_l3">L3</string>
+    <string name="retroarch_button_r3">R3</string>
+    <string name="retroarch_button_select">Select</string>
+    <string name="retroarch_button_start">Start</string>
+    <string name="retroarch_combo_unchanged">Sin cambios (el de RetroArch)</string>
+    <string name="retroarch_combo_none">Ninguno</string>
+    <string name="retroarch_combo_l3_r3">L3 + R3</string>
+    <string name="retroarch_combo_l1_r1_start_select">L1 + R1 + Start + Select</string>
+    <string name="retroarch_combo_start_select">Start + Select</string>
+    <string name="retroarch_combo_l1_r1">L1 + R1</string>
+    <string name="retroarch_combo_hold_start">Mantener Start 2 segundos</string>
+    <string name="retroarch_error_not_found">No se encontró la carpeta de RetroArch (Android/data/com.retroarch/files).</string>
+    <string name="retroarch_error_write">No se pudo escribir en %1$s.</string>
+    <string name="retroarch_config_name">la configuración de RetroArch</string>
+    <string name="retroarch_error_version">esta versión no modifica RetroArch</string>
+    <string name="retroarch_error_folder">no se encontró la carpeta de RetroArch</string>
+
+    <!-- Mandos -->
+    <string name="controllers_title">Mandos</string>
+    <string name="controllers_target_coin">Botón de moneda</string>
+    <string name="controllers_target_hotkey">Botón de atajos</string>
+    <string name="controllers_target_exit">Salir del juego</string>
+    <string name="controllers_target_save">Guardar partida</string>
+    <string name="controllers_target_load">Cargar partida</string>
+    <string name="controllers_input_up">Cruceta arriba</string>
+    <string name="controllers_input_down">Cruceta abajo</string>
+    <string name="controllers_input_left">Cruceta izquierda</string>
+    <string name="controllers_input_right">Cruceta derecha</string>
+    <string name="controllers_input_south">Botón inferior (A en Xbox)</string>
+    <string name="controllers_input_east">Botón derecho (B en Xbox)</string>
+    <string name="controllers_input_west">Botón izquierdo (X en Xbox)</string>
+    <string name="controllers_input_north">Botón superior (Y en Xbox)</string>
+    <string name="controllers_input_l1">Botón superior izquierdo (LB)</string>
+    <string name="controllers_input_r1">Botón superior derecho (RB)</string>
+    <string name="controllers_input_l2">Gatillo izquierdo (LT)</string>
+    <string name="controllers_input_r2">Gatillo derecho (RT)</string>
+    <string name="controllers_input_l3">Pulsar el stick izquierdo</string>
+    <string name="controllers_input_r3">Pulsar el stick derecho</string>
+    <string name="controllers_input_ls_up">Stick izquierdo hacia arriba</string>
+    <string name="controllers_input_ls_left">Stick izquierdo hacia la izquierda</string>
+    <string name="controllers_input_rs_up">Stick derecho hacia arriba</string>
+    <string name="controllers_input_rs_left">Stick derecho hacia la izquierda</string>
+    <string name="controllers_input_select">Select / Vista</string>
+    <string name="controllers_input_start">Start / Menú</string>
+    <string name="controllers_input_hotkey">Botón de atajos</string>
+    <string name="controllers_button_guide">GUÍA</string>
+    <string name="controllers_dpad_up">CRUCETA ↑</string>
+    <string name="controllers_dpad_down">CRUCETA ↓</string>
+    <string name="controllers_dpad_left">CRUCETA ←</string>
+    <string name="controllers_dpad_right">CRUCETA →</string>
+    <string name="controllers_trigger_left">GATILLO IZQ.</string>
+    <string name="controllers_trigger_right">GATILLO DER.</string>
+    <string name="controllers_left_stick_up">STICK IZQ. ↑</string>
+    <string name="controllers_left_stick_down">STICK IZQ. ↓</string>
+    <string name="controllers_left_stick_left">STICK IZQ. ←</string>
+    <string name="controllers_left_stick_right">STICK IZQ. →</string>
+    <string name="controllers_right_stick_up">STICK DER. ↑</string>
+    <string name="controllers_right_stick_down">STICK DER. ↓</string>
+    <string name="controllers_right_stick_left">STICK DER. ←</string>
+    <string name="controllers_right_stick_right">STICK DER. →</string>
+    <string name="controllers_axis">EJE %1$s</string>
+    <string name="controllers_unknown_device">Mando</string>
+    <string name="controllers_error_capture_not_button">La cruceta y los gatillos analógicos no sirven aquí: elige un botón.</string>
+    <string name="controllers_error_wizard_move_stick">Mueve el stick (o mantén un botón para saltarlo).</string>
+    <string name="controllers_error_wizard_hotkey_skipped">La cruceta o un gatillo analógico no pueden ser el botón de atajos; se ha saltado.</string>
+    <string name="controllers_error_needs_hotkey">Primero elige el botón de atajos: «%1$s» se hace manteniéndolo pulsado.</string>
+    <string name="controllers_saved_retroarch">Guardado en RetroArch.</string>
+    <string name="controllers_remap_removed">Sin cambios: se quitó %1$s</string>
+    <string name="controllers_remap_saved">Guardado en %1$s</string>
+    <string name="controllers_error_save">No se pudo guardar: %1$s</string>
+    <string name="controllers_value_retroarch">RetroArch</string>
+    <string name="controllers_hotkey_clash">El botón de atajos es el mismo que el de moneda: al pulsarlo también meterás monedas.</string>
+    <string name="controllers_none_connected">Ningún mando conectado.</string>
+    <string name="controllers_connected">Conectado: %1$s</string>
+    <string name="controllers_hint_no_retroarch_config">%1$s\nPara asignar botones, atajos o la combinación del menú, usa los ajustes de entrada de RetroArch.</string>
+    <string name="controllers_saved_in">Se guarda en %1$s</string>
+    <string name="controllers_searching_config">Buscando la configuración de RetroArch…</string>
+    <string name="controllers_config_not_found">No se encontró la configuración de RetroArch: ábrelo una vez y vuelve.</string>
+    <string name="controllers_hint_home">%1$s\n%2$s\nLos cambios se aplican al abrir el siguiente juego; si RetroArch estaba abierto, ciérralo antes.</string>
+    <string name="controllers_test">Probar el mando</string>
+    <string name="controllers_setup">Configurar mando</string>
+    <string name="controllers_section_shortcuts">Atajos en RetroArch</string>
+    <string name="controllers_open_menu">Abrir el menú de RetroArch</string>
+    <string name="controllers_needs_hotkey">Falta el de atajos</string>
+    <string name="controllers_unassigned">Sin asignar</string>
+    <string name="controllers_hotkey_plus">Atajos + %1$s</string>
+    <string name="controllers_section_games">Juegos</string>
+    <string name="controllers_coin_arcade">Botón de moneda (arcade)</string>
+    <string name="controllers_per_system">Botones por sistema</string>
+    <string name="controllers_wizard_press_any">Pulsa cualquier botón del mando que quieres configurar</string>
+    <string name="controllers_wizard_done">¡Listo!</string>
+    <string name="controllers_wizard_press">Pulsa: %1$s</string>
+    <string name="controllers_wizard_restart">Empezar de nuevo</string>
+    <string name="controllers_wizard_hint">Mantén pulsado cualquier botón un par de segundos para saltar el que se pide (RetroArch usará el suyo). En los sticks, empújalo hasta el fondo y suéltalo. Atrás en el mando a distancia para cancelar.</string>
+    <string name="controllers_wizard_skipped">SALTADO</string>
+    <string name="controllers_section_connected">Mandos conectados</string>
+    <string name="controllers_section_last_buttons">Últimos botones</string>
+    <string name="controllers_test_press_any">Pulsa cualquier botón del mando.</string>
+    <string name="controllers_test_hint">El código de cada botón es el que usa RetroArch (los ejes, como «+8» o «-1», también). Para salir: Atrás en el mando a distancia o mantén B dos segundos.</string>
+    <string name="controllers_capture_hint">Con el mando a distancia puedes quitarlo o cancelar; con el mando, mantén B dos segundos para cancelar.</string>
+    <string name="controllers_capture_press">PULSA UN BOTÓN DEL MANDO</string>
+    <string name="controllers_capture_with_hotkey">Se usará manteniendo el botón de atajos (%1$s) y pulsando este.</string>
+    <string name="controllers_capture_current">Ahora: %1$s</string>
+    <string name="controllers_remove">Quitar</string>
+    <string name="controllers_combo_hint">Combinación de botones que abre el menú de RetroArch durante la partida.</string>
+    <string name="controllers_systems_hint">Elige un sistema para cambiar lo que hace cada botón solo en sus juegos.</string>
+    <string name="controllers_no_systems">No hay sistemas: elige antes la carpeta de ROMs</string>
+    <string name="controllers_remap_title">Botones: %1$s</string>
+    <string name="controllers_remap_hint">Núcleo: %1$s. A la izquierda, el botón del mando (con los nombres de RetroArch: B abajo, A a la derecha); a la derecha, lo que hace en los juegos de este sistema.</string>
+    <string name="controllers_swap_ab">Intercambiar A y B</string>
+    <string name="controllers_swap_xy">Intercambiar X e Y</string>
+    <string name="controllers_section_buttons">Botones</string>
+    <string name="controllers_reset">Restablecer</string>
+
+    <!-- Común (2) -->
+    <string name="common_back">Volver</string>
+
+    <!-- Copiar ROMs desde el PC -->
+    <string name="pc_copy_title">Copiar ROMs desde PC</string>
+    <string name="pc_copy_field_host">Equipo</string>
+    <string name="pc_copy_field_host_hint">IP del PC, por ejemplo 192.168.1.50</string>
+    <string name="pc_copy_field_share">Carpeta compartida</string>
+    <string name="pc_copy_field_share_hint">Nombre con el que compartiste la carpeta, por ejemplo ROMs</string>
+    <string name="pc_copy_field_user">Usuario</string>
+    <string name="pc_copy_field_user_hint">Usuario de Windows; vacío para entrar como invitado</string>
+    <string name="pc_copy_field_password">Contraseña</string>
+    <string name="pc_copy_field_password_hint">Contraseña de ese usuario</string>
+    <string name="pc_copy_error_connection_lost">Se perdió la conexión con el PC. Vuelve a conectar.</string>
+    <string name="pc_copy_error_missing_host">Indica el equipo y la carpeta compartida.</string>
+    <string name="pc_copy_error_no_files">Marca los ficheros que quieres copiar.</string>
+    <string name="pc_copy_error_no_rom_folder">Elige primero tu carpeta de ROMs en el menú de ajustes.</string>
+    <string name="pc_copy_error_storage_permission">Concede el permiso de almacenamiento y vuelve a pulsar Copiar.</string>
+    <string name="pc_copy_cancelled">Copia cancelada.</string>
+    <string name="pc_copy_error_copy">No se pudo copiar: %1$s</string>
+    <string name="pc_copy_error_no_picker">Esta TV no tiene el selector de carpetas de Android, así que no se puede escribir en el USB. Elige como carpeta de ROMs una de la memoria interna.</string>
+    <string name="pc_copy_error_no_access">Sin acceso a la carpeta de ROMs no se puede copiar en el USB.</string>
+    <string name="pc_copy_error_access_denied">Android no concedió acceso a esa carpeta.</string>
+    <string name="pc_copy_not_connected">No estás conectado a ningún PC.</string>
+    <string name="pc_copy_last_connection">Última conexión: %1$s</string>
+    <string name="pc_copy_connection">Conexión</string>
+    <string name="pc_copy_connection_title">Conexión con el PC</string>
+    <string name="pc_copy_connected_to">Conectado a %1$s</string>
+    <string name="pc_copy_disconnect">Desconectar</string>
+    <string name="pc_copy_connection_hint">En el PC, comparte la carpeta de tus ROMs (botón derecho → Propiedades → Compartir) y escribe aquí sus datos. El usuario y la contraseña son los de tu cuenta de Windows.</string>
+    <string name="pc_copy_guest">Invitado</string>
+    <string name="pc_copy_configure">Configurar</string>
+    <string name="pc_copy_connecting">Conectando…</string>
+    <string name="pc_copy_connect">Conectar</string>
+    <string name="pc_copy_up">Subir</string>
+    <string name="pc_copy_select_all">Marcar todo</string>
+    <string name="pc_copy_destination">Destino: %1$s</string>
+    <string name="pc_copy_destination_choose">elegir</string>
+    <string name="pc_copy_copy">Copiar</string>
+    <string name="pc_copy_copy_count">Copiar (%1$d)</string>
+    <string name="pc_copy_folder_access_hint">Android no deja escribir directamente en el USB. Pulsa el botón y, en la pantalla de Android, elige tu carpeta de ROMs y acepta. Solo hay que hacerlo una vez.</string>
+    <string name="pc_copy_folder_access">Dar acceso a la carpeta de ROMs</string>
+    <string name="pc_copy_reading">Leyendo la carpeta…</string>
+    <string name="pc_copy_empty">Esta carpeta está vacía.</string>
+    <string name="pc_copy_destination_title">¿De qué sistema son estos juegos?</string>
+    <string name="pc_copy_destination_hint">Se copiarán en la carpeta de ese sistema dentro de tu carpeta de ROMs.</string>
+    <string name="pc_copy_new_folder">carpeta nueva</string>
+    <string name="pc_copy_copying_to">Copiando a %1$s</string>
+    <string name="pc_copy_file_progress">Fichero %1$d de %2$d</string>
+    <string name="pc_copy_bytes_progress">%1$s de %2$s</string>
+    <string name="pc_copy_done_title">Copia terminada</string>
+    <string name="pc_copy_done_hint">Al volver, la biblioteca se analizará de nuevo para mostrar los juegos nuevos.</string>
+    <string name="pc_copy_more">Copiar más</string>
+    <string name="pc_copy_back_to_library">Volver a la biblioteca</string>
+
+    <!-- Copiar ROMs desde el PC: plurales -->
+    <plurals name="pc_copy_cancelled_copied">
+        <item quantity="one">Copia cancelada. Se copió %1$d fichero.</item>
+        <item quantity="other">Copia cancelada. Se copiaron %1$d ficheros.</item>
+    </plurals>
+    <plurals name="pc_copy_done">
+        <item quantity="one">Se copió %1$d fichero a %2$s.</item>
+        <item quantity="other">Se copiaron %1$d ficheros a %2$s.</item>
+    </plurals>
+
+    <!-- Conexión con el PC (SMB) y carpeta de ROMs -->
+    <string name="pc_error_logon">Usuario o contraseña incorrectos.</string>
+    <string name="pc_error_share_not_found">En ese PC no hay ninguna carpeta compartida con ese nombre.</string>
+    <string name="pc_error_access_denied">Ese usuario no tiene permiso para leer la carpeta compartida.</string>
+    <string name="pc_error_unknown_host">No se encuentra el equipo. Prueba con la IP del PC en lugar de su nombre.</string>
+    <string name="pc_error_connect">No se pudo conectar con el PC. Comprueba la IP, que esté encendido y que el uso compartido esté activado.</string>
+    <string name="pc_error_not_disk_share">Esa carpeta compartida no es una carpeta de archivos.</string>
+    <string name="pc_error_not_connected">No hay conexión con el PC.</string>
+    <string name="rom_folder_error_create">No se pudo crear %1$s en la carpeta de ROMs.</string>
+    <string name="rom_folder_error_write">No se pudo escribir %1$s en la carpeta de ROMs.</string>
+
+    <!-- Mandos (2) -->
+    <string name="controllers_error_save_generic">Error al guardar</string>
+
+    <!-- Común (3) -->
+    <string name="common_configure">Configurar</string>
+    <string name="screenscraper_account_title">ScreenScraper</string>
+
+    <!-- Biblioteca: carpeta de ROMs, juegos y RetroArch -->
+    <string name="library_error_folder_unavailable">La carpeta no está disponible. Revisa la ruta o reconecta el USB.</string>
+    <string name="library_error_folder_permission">RetroEmebe no tiene permiso para leer esta carpeta.</string>
+    <string name="library_error_folder_read">No se pudo leer la carpeta.</string>
+    <string name="library_error_folder_gone">La carpeta ya no está disponible. ¿Se ha desconectado el USB?</string>
+    <string name="library_error_choose_root">Elige primero la carpeta de ROMs.</string>
+    <string name="library_error_root_unavailable">La carpeta de ROMs no está disponible. Revisa la ruta o reconecta el USB.</string>
+    <string name="library_error_root_read">No se pudo leer la carpeta de ROMs.</string>
+    <string name="library_error_save_root">No se pudo guardar la carpeta de ROMs.</string>
+    <string name="library_scraping_progress">Escaneando %1$s · %2$d de %3$d</string>
+    <string name="library_scraping">Escaneando %1$s…</string>
+    <string name="library_scraping_pausing">Pausando el escaneo de %1$s…</string>
+    <string name="library_scraping_failed">El escaneo de %1$s ha fallado. Abre su scraper para ver el detalle.</string>
+    <string name="library_storage_unsupported">Este APK no puede leer carpetas de ROMs en este dispositivo.</string>
+    <string name="library_storage_all_files">Activa «Acceso a todos los archivos» para RetroEmebe: lo necesita para leer tus ROMs y abrirlas en RetroArch.</string>
+    <string name="library_storage_permission">Concede acceso al almacenamiento para leer tus ROMs.</string>
+    <string name="device_settings_error">No se pudieron abrir los ajustes del dispositivo.</string>
+    <string name="launch_error_unreadable">No se puede leer esta ROM. Revisa la carpeta o vuelve a conectar el USB.</string>
+    <string name="launch_error_not_allowed">Esta instalación de RetroArch no permite abrir juegos desde RetroEmebe.</string>
+    <string name="launch_error_not_found">No se encontró RetroArch. Instálalo y descarga el núcleo %1$s.</string>
+
+    <!-- Sistemas y menú de ajustes -->
+    <string name="systems_title">RetroEmebe</string>
+    <string name="systems_apps">Aplicaciones</string>
+    <string name="systems_settings">Ajustes</string>
+    <string name="systems_allow_storage">Permitir acceso a las ROMs</string>
+    <string name="systems_analyzing_root">Analizando la carpeta de ROMs…</string>
+    <string name="systems_choose_root">Elegir carpeta de ROMs</string>
+    <string name="systems_library_label">Tu biblioteca</string>
+    <string name="systems_empty_no_root">Elige tu carpeta de ROMs</string>
+    <string name="systems_analyzing">Analizando la carpeta…</string>
+    <string name="systems_empty">No hay sistemas con juegos</string>
+    <string name="systems_empty_no_root_detail">Selecciona la carpeta que tiene una subcarpeta por sistema: megadrive, snes, gba, psx…</string>
+    <string name="systems_empty_detail">Revisa que %1$s tenga subcarpetas con nombres como megadrive, snes o gba y pulsa Recargar en el menú de ajustes.</string>
+    <string name="systems_hero_folder">Carpeta: %1$s</string>
+    <string name="systems_hero_wikipedia">Texto: Wikipedia (CC BY-SA)</string>
+    <string name="settings_reload">Recargar biblioteca</string>
+    <string name="settings_device">Ajustes del dispositivo</string>
+    <string name="settings_guide">Guía: información y carátulas</string>
+    <string name="settings_credits">Créditos y licencias</string>
+    <string name="settings_footer">RetroEmebe %1$s · No incluye juegos. Las marcas y nombres de sistemas pertenecen a sus propietarios.</string>
+
+    <!-- Juegos de un sistema -->
+    <string name="games_scraper">Scraper</string>
+    <string name="games_reload">Recargar</string>
+    <string name="games_edit">Editar</string>
+    <string name="games_gamelist_hint">Para ver nombres, descripciones y carátulas, pon un gamelist.xml en la carpeta de este sistema. Te lo explicamos en Ajustes → Guía: información y carátulas.</string>
+    <string name="games_reading">Leyendo la carpeta…</string>
+    <string name="games_unavailable">Biblioteca no disponible</string>
+    <string name="games_empty">No hay juegos en esta carpeta</string>
+    <string name="games_cover">Carátula</string>
+
+    <!-- Juegos de un sistema: plurales -->
+    <plurals name="games_count">
+        <item quantity="one">%1$d JUEGO</item>
+        <item quantity="other">%1$d JUEGOS</item>
+    </plurals>
+
+    <!-- Editor de sistema -->
+    <string name="system_editor_title">Ajustar sistema</string>
+    <string name="system_editor_field_name">Nombre</string>
+    <string name="system_editor_field_name_hint">Ej. Super Nintendo</string>
+    <string name="system_editor_field_core">Núcleo</string>
+    <string name="system_editor_field_core_hint">Ej. snes9x o ruta del .so</string>
+    <string name="system_editor_field_extensions">Extensiones</string>
+    <string name="system_editor_field_extensions_hint">Ej. sfc, smc, zip</string>
+    <string name="system_editor_error_name">Introduce el nombre del sistema.</string>
+    <string name="system_editor_error_core_missing">Indica el núcleo instalado en RetroArch.</string>
+    <string name="system_editor_error_core_invalid">Introduce el nombre corto del núcleo o la ruta absoluta de su archivo .so.</string>
+    <string name="system_editor_error_extensions">Introduce extensiones válidas separadas por comas.</string>
+    <string name="system_editor_error_save">No se pudo guardar el sistema.</string>
+    <string name="system_editor_error_reset">No se pudieron restaurar los valores.</string>
+    <string name="system_editor_detected_folder">Carpeta detectada</string>
+    <string name="system_editor_core_overridden">RetroArch usa «%1$s» para estos juegos, pero se usará el núcleo que has escrito.</string>
+    <string name="system_editor_core_same">RetroArch también usa «%1$s» para estos juegos.</string>
+    <string name="system_editor_core_detected">Detectado en RetroArch: «%1$s». Se usará ese al jugar.</string>
+    <string name="system_editor_reset">Restaurar valores por defecto</string>
+
+    <!-- Carpeta de ROMs -->
+    <string name="rom_folder_title">Carpeta de ROMs</string>
+    <string name="rom_folder_locations">Ubicaciones</string>
+    <string name="rom_folder_use">Usar esta carpeta</string>
+    <string name="rom_folder_hint">Elige la carpeta que contiene una subcarpeta por sistema (megadrive, snes, gba…).</string>
+    <string name="rom_folder_device_storage">Almacenamiento del dispositivo</string>
+    <string name="rom_folder_up">Subir un nivel</string>
+    <string name="rom_folder_internal">Memoria interna</string>
+    <string name="rom_folder_error_open">No se puede abrir esta carpeta.</string>
+
+    <!-- Común (4) -->
+    <string name="common_accept">Aceptar</string>
+    <string name="common_close">Cerrar</string>
+
+    <!-- Aviso de fallo -->
+    <string name="crash_title">RetroEmebe se cerró por un error</string>
+    <string name="crash_thread">Hilo: %1$s</string>
+
+    <!-- Escanear (scraping) -->
+    <string name="scraping_title">Escanear · %1$s</string>
+    <string name="scraping_platform_title">Plataforma de Libretro</string>
+    <string name="scraping_pausing">Pausando…</string>
+    <string name="scraping_pause">Pausar</string>
+    <string name="scraping_background">Seguir en segundo plano</string>
+    <string name="scraping_loading_platforms">Cargando plataformas…</string>
+    <string name="scraping_source_screenscraper">Fuente: ScreenScraper, con sinopsis en español cuando la hay. Lo que no encuentre se busca en Libretro.</string>
+    <string name="scraping_source_libretro_hint">Fuente: Libretro. Configura ScreenScraper en Ajustes para tener sinopsis.</string>
+    <string name="scraping_source_libretro">Fuente: base de datos y carátulas de Libretro.</string>
+    <string name="scraping_platform">Plataforma de Libretro: %1$s</string>
+    <string name="scraping_platform_choose">elige la que corresponde a esta consola.</string>
+    <string name="scraping_busy_elsewhere">Hay un escaneo en curso de %1$s. Solo se puede escanear un sistema a la vez.</string>
+    <string name="scraping_pause_other">Pausar el escaneo de %1$s</string>
+    <string name="scraping_resume">Reanudar escaneo</string>
+    <string name="scraping_start">Escanear juegos</string>
+    <string name="scraping_choose_platform">Elegir plataforma</string>
+    <string name="scraping_retry_missing">Reintentar juegos sin ficha</string>
+    <string name="scraping_progress">%1$d de %2$d juegos</string>
+    <string name="scraping_results">%1$d con ficha · %2$d sin coincidencia</string>
+    <string name="scraping_error_title">Error de scraping</string>
+    <string name="scraping_status_reading">Leyendo la carpeta de ROMs…</string>
+    <string name="scraping_status_running">Escaneando…</string>
+    <string name="scraping_status_stopping">Pausando el escaneo…</string>
+    <string name="scraping_status_paused">Escaneo pausado. Las fichas guardadas se conservan.</string>
+    <string name="scraping_status_no_roms">La carpeta no tiene ROMs para escanear.</string>
+    <string name="scraping_status_finished">Escaneo terminado.</string>
+    <string name="scraping_error_save_platform">No se pudo guardar la plataforma.</string>
+    <string name="scraping_error_unknown">El escaneo falló por un error inesperado.</string>
+
+    <!-- Scrapers: Libretro y ScreenScraper -->
+    <string name="scraper_error_no_platforms">Libretro no devolvió plataformas.</string>
+    <string name="scraper_error_libretro_index">No se pudo leer el índice de Libretro.</string>
+    <string name="scraper_error_libretro_too_big">Un archivo de Libretro supera el tamaño admitido.</string>
+    <string name="scraper_error_incomplete_read">Lectura incompleta de la ROM (%1$d de %2$d bytes).</string>
+    <string name="scraper_error_rom_unreadable">No se puede leer la ROM.</string>
+    <string name="scraper_error_rom_changed">La ROM ha cambiado durante el escaneo.</string>
+    <string name="scraper_error_bad_cover">La carátula descargada no es una imagen válida.</string>
+    <string name="scraper_notice_fallback">%1$s Sigo con Libretro.</string>
+    <string name="screenscraper_error_account_unknown">ScreenScraper no reconoce la cuenta.</string>
+    <string name="screenscraper_error_account_data">ScreenScraper no devolvió los datos de la cuenta.</string>
+    <string name="screenscraper_error_quota_reached">Has gastado las %1$d consultas diarias de ScreenScraper.</string>
+    <string name="screenscraper_error_server">ScreenScraper: %1$s</string>
+    <string name="screenscraper_error_unreadable">ScreenScraper devolvió una respuesta que no se pudo leer.</string>
+    <string name="screenscraper_error_too_fast">ScreenScraper sigue pidiendo que vayamos más despacio; prueba más tarde.</string>
+    <string name="screenscraper_error_closed_free">ScreenScraper está cerrado para cuentas sin contribuciones ahora mismo. %1$s</string>
+    <string name="screenscraper_error_dev_rejected">ScreenScraper no acepta el devid o el devpassword. %1$s</string>
+    <string name="screenscraper_error_api_closed">La API de ScreenScraper está cerrada ahora mismo. %1$s</string>
+    <string name="screenscraper_error_blocked">ScreenScraper ha bloqueado este programa. %1$s</string>
+    <string name="screenscraper_error_quota">Has gastado las consultas diarias de ScreenScraper. %1$s</string>
+    <string name="screenscraper_error_too_many_misses">Demasiadas consultas sin resultado hoy en ScreenScraper. %1$s</string>
+    <string name="screenscraper_error_http">ScreenScraper respondió HTTP %1$d. %2$s</string>
+    <string name="screenscraper_error_too_big">Una respuesta de ScreenScraper supera el tamaño admitido.</string>
+
+    <!-- Cuenta de ScreenScraper -->
+    <string name="screenscraper_field_user">Usuario de ScreenScraper</string>
+    <string name="screenscraper_field_user_hint">El nombre con el que entras en screenscraper.fr</string>
+    <string name="screenscraper_field_password">Contraseña de ScreenScraper</string>
+    <string name="screenscraper_field_password_hint">La contraseña de tu cuenta</string>
+    <string name="screenscraper_field_dev_id">devid</string>
+    <string name="screenscraper_field_dev_id_hint">Identificador de desarrollador que te dio ScreenScraper</string>
+    <string name="screenscraper_field_dev_password">devpassword</string>
+    <string name="screenscraper_field_dev_password_hint">Contraseña de desarrollador que te dio ScreenScraper</string>
+    <string name="screenscraper_not_set">sin poner</string>
+    <string name="screenscraper_cleared">Datos borrados de esta tele.</string>
+    <string name="screenscraper_error_clear">No se pudieron borrar los datos.</string>
+    <string name="screenscraper_error_save">No se pudo guardar.</string>
+    <string name="screenscraper_error_incomplete">Rellena todos los datos antes de probar.</string>
+    <string name="screenscraper_connected">Conectado como %1$s.</string>
+    <string name="screenscraper_connected_quota">Conectado como %1$s. Consultas hoy: %2$d de %3$d.</string>
+    <string name="screenscraper_error_connect">No se pudo conectar con ScreenScraper.</string>
+    <string name="screenscraper_intro">Con tu cuenta de ScreenScraper, el scraper busca primero allí (sinopsis, año y carátula) y usa Libretro para lo que no encuentre. Es opcional: sin ella se usa solo Libretro. Los datos se guardan solo en esta tele.</string>
+    <string name="screenscraper_intro_developer">%1$s El devid y el devpassword son credenciales de desarrollador que ScreenScraper da en su foro (screenscraper.fr).</string>
+    <string name="screenscraper_field_value">%1$s: %2$s</string>
+    <string name="screenscraper_testing">Probando…</string>
+    <string name="screenscraper_test">Probar conexión</string>
+    <string name="screenscraper_clear">Borrar mis datos</string>
+
+    <!-- Aplicaciones -->
+    <string name="installed_apps_searching">Buscando aplicaciones…</string>
+    <string name="installed_apps_empty">No se encontró ninguna aplicación.</string>
+    <string name="installed_apps_error_missing">%1$s ya no está instalada.</string>
+    <string name="installed_apps_error_blocked">%1$s no se puede abrir desde aquí.</string>
+
+    <!-- Créditos y licencias -->
+    <string name="credits_app_title">RetroEmebe %1$s</string>
+    <string name="credits_app_body">Frontend para jugar en Android TV con RetroArch. RetroEmebe no incluye juegos, ROMs ni BIOS: solo muestra y abre los que el usuario tiene. No está afiliado a RetroArch, a Libretro ni a ningún fabricante de consolas. Los nombres de sistemas y juegos son marcas de sus propietarios y se usan solo para identificarlos.</string>
+    <string name="credits_app_body_gamelist">Los datos y carátulas de los juegos salen de los gamelist.xml que el propio usuario tenga junto a sus ROMs.</string>
+    <string name="credits_pictures_title">Imágenes de consolas</string>
+    <string name="credits_pictures_body">Tema «recalbox Next 2025» de Bounitos y la comunidad de Recalbox (Supernature2k, Paradadf, Raspac). Licencia CC BY-NC-ND 4.0, usadas sin modificar. Los logotipos y diseños de las consolas pertenecen a sus propietarios.</string>
+    <string name="credits_wikipedia_title">Información de los sistemas</string>
+    <string name="credits_wikipedia_body">Textos de Wikipedia en español, licencia CC BY-SA 4.0. Las fotos vienen de Wikimedia Commons, cada una con su propia licencia libre y autoría, que figuran en la página de la imagen en Wikipedia.</string>
+    <string name="credits_scraper_title">Datos y carátulas de los juegos</string>
+    <string name="credits_scraper_body">Base de datos libretro-database y miniaturas libretro-thumbnails del proyecto Libretro, descargadas a la tele de cada usuario. Las carátulas pertenecen a sus editores.</string>
+    <string name="credits_scraper_body_screenscraper">Con cuenta propia, también ScreenScraper (screenscraper.fr).</string>
+    <string name="credits_libraries_title">Bibliotecas de código abierto</string>
+    <string name="credits_libraries_body">Android Jetpack (AndroidX, Compose, Compose for TV, Lifecycle, Activity, AppCompat, DocumentFile) y Kotlin Coroutines: Apache License 2.0.\nsmbj (Jeroen van Erp y colaboradores): Apache License 2.0; con asn-one (Apache 2.0), SLF4J (MIT), MBassador (MIT) y Bouncy Castle (licencia Bouncy Castle, tipo MIT).\nAndroidSVG (Paul LeBeau): Apache License 2.0.\nCoil (Coil Contributors): Apache License 2.0.\nTextos completos: apache.org/licenses/LICENSE-2.0, opensource.org/license/mit y bouncycastle.org/licence.html</string>
+
+    <!-- Guía (tutorial) -->
+    <string name="tutorial_title">Cómo ver la información de tus juegos</string>
+    <string name="tutorial_step">PASO %1$d DE %2$d</string>
+    <string name="tutorial_previous">Anterior</string>
+    <string name="tutorial_next">Siguiente</string>
+    <string name="tutorial_finish">Terminar</string>
+    <string name="tutorial_info_title">La información de tus juegos</string>
+    <string name="tutorial_info_body">RetroEmebe no descarga nada de internet: muestra la información que tú le das. Para eso lee un archivo gamelist.xml en la carpeta de cada sistema, el formato estándar de EmulationStation que usan Recalbox, Batocera, RetroPie y muchos programas de scraping.</string>
+    <string name="tutorial_create_title">Crea el gamelist.xml en tu ordenador</string>
+    <string name="tutorial_create_body">Usa un programa de scraping, como Skyscraper o ARRM, con tus propias cuentas y fuentes, o aprovecha el que ya tengas de Recalbox, Batocera o RetroPie. Pide que guarde las rutas relativas (empiezan por ./) y las imágenes en una carpeta media dentro del sistema.</string>
+    <string name="tutorial_place_title">Ponlo junto a tus ROMs</string>
+    <string name="tutorial_place_body">El gamelist.xml va dentro de la carpeta de su sistema, al lado de las ROMs, con su carpeta de imágenes:</string>
+    <string name="tutorial_inside_title">Así es por dentro</string>
+    <string name="tutorial_inside_body">Cada juego es un bloque &lt;game&gt;. RetroEmebe usa su ruta, nombre, descripción, fecha y carátula:</string>
+    <string name="tutorial_covers_title">Las carátulas</string>
+    <string name="tutorial_covers_body">De cada juego se muestra la primera imagen que exista, en este orden: thumbnail, boxart, cover, image y marquee. Las rutas pueden ser relativas (./media/…) o de otra máquina (/recalbox/share/roms/snes/…): en ese caso se buscan dentro de la carpeta del sistema.</string>
+    <string name="tutorial_copy_title">Pásalo a la tele</string>
+    <string name="tutorial_copy_body">Copia la carpeta del sistema completa, con el gamelist.xml y la carpeta media, a tu USB o a la carpeta de ROMs que usa RetroEmebe. Si cambias el archivo más adelante, basta con volver a copiarlo.</string>
+    <string name="tutorial_done_title">¡Listo!</string>
+    <string name="tutorial_done_body">Entra en el sistema: verás el nombre, el año, la descripción y la carátula de cada juego. Si actualizas el gamelist.xml, sal del sistema y vuelve a entrar para ver los cambios.</string>
+
+    <!-- Biblioteca (2) -->
+    <string name="library_error_unknown">Error desconocido.</string>
 </resources>

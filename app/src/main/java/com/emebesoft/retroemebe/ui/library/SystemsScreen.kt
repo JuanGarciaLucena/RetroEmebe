@@ -2,6 +2,8 @@
 
 package com.emebesoft.retroemebe.ui.library
 
+import androidx.compose.ui.res.stringResource
+import com.emebesoft.retroemebe.ui.components.asString
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -9,6 +11,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,12 +57,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.emebesoft.retroemebe.GameSystem
+import com.emebesoft.retroemebe.model.GameSystem
 import com.emebesoft.retroemebe.R
 import com.emebesoft.retroemebe.data.SystemInfo
-import com.emebesoft.retroemebe.knownSystem
+import com.emebesoft.retroemebe.model.knownSystem
 import com.emebesoft.retroemebe.ui.components.SystemImage
 import com.emebesoft.retroemebe.ui.components.TvButton
+import com.emebesoft.retroemebe.ui.components.SystemGlyph
+import com.emebesoft.retroemebe.ui.components.SystemArt
+import com.emebesoft.retroemebe.BuildConfig
 import com.emebesoft.retroemebe.ui.components.TvIconButton
 import com.emebesoft.retroemebe.ui.components.TvPage
 import com.emebesoft.retroemebe.ui.components.panelShape
@@ -73,6 +80,10 @@ internal fun SystemsScreen(
     onChooseRootFolder: () -> Unit,
     onOpenPcCopy: () -> Unit,
     onOpenControllers: () -> Unit,
+    onOpenApps: () -> Unit,
+    onOpenScreenScraper: () -> Unit,
+    onOpenCredits: () -> Unit,
+    onOpenTutorial: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val systems = state.systems
@@ -121,16 +132,17 @@ internal fun SystemsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "RetroEmebe",
+                    stringResource(R.string.systems_title),
                     modifier = Modifier.weight(1f),
                     color = colors.onBackground,
                     fontSize = 29.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.8).sp,
                 )
+                TvButton(stringResource(R.string.systems_apps), onOpenApps, behindMenu)
                 TvIconButton(
                     icon = R.drawable.ic_settings,
-                    contentDescription = "Ajustes",
+                    contentDescription = stringResource(R.string.systems_settings),
                     onClick = { onIntent(LibraryIntent.OpenSettings) },
                     modifier = behindMenu
                         .focusRequester(gearFocus)
@@ -144,7 +156,7 @@ internal fun SystemsScreen(
 
             state.scrapeNotice?.let { notice ->
                 Text(
-                    notice,
+                    notice.asString(),
                     color = if (state.scrapeFailed) colors.error else colors.onSurfaceVariant,
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -152,23 +164,23 @@ internal fun SystemsScreen(
                 )
             }
             state.systemsMessage?.let { message ->
-                Text(message, color = if (showStorageAction) colors.onSurfaceVariant else colors.error)
+                Text(message.asString(), color = if (showStorageAction) colors.onSurfaceVariant else colors.error)
             }
             if (showStorageAction) {
                 TvButton(
-                    "Permitir acceso a las ROMs",
+                    stringResource(R.string.systems_allow_storage),
                     { onIntent(LibraryIntent.RequestStorage) },
                     behindMenu.focusRequester(primaryFocus),
                 )
             }
             if (state.analyzing && systems.isNotEmpty()) {
-                Text("Analizando la carpeta de ROMs…", color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.systems_analyzing_root), color = colors.onSurfaceVariant)
             }
 
             if (systems.isEmpty()) {
                 if (root == null && !showStorageAction) {
                     TvButton(
-                        "Elegir carpeta de ROMs",
+                        stringResource(R.string.systems_choose_root),
                         onChooseRootFolder,
                         behindMenu.focusRequester(primaryFocus),
                         highlighted = true,
@@ -176,18 +188,16 @@ internal fun SystemsScreen(
                 }
                 GamePanel(
                     modifier = Modifier.weight(1f),
-                    label = "Tu biblioteca",
+                    label = stringResource(R.string.systems_library_label),
                     title = when {
-                        root == null -> "Elige tu carpeta de ROMs"
-                        state.analyzing -> "Analizando la carpeta…"
-                        else -> "No hay sistemas con juegos"
+                        root == null -> stringResource(R.string.systems_empty_no_root)
+                        state.analyzing -> stringResource(R.string.systems_analyzing)
+                        else -> stringResource(R.string.systems_empty)
                     },
                     detail = when {
-                        root == null ->
-                            "Selecciona la carpeta que tiene una subcarpeta por sistema: megadrive, snes, gba, psx…"
+                        root == null -> stringResource(R.string.systems_empty_no_root_detail)
                         state.analyzing -> root.orEmpty()
-                        else -> "Revisa que $root tenga subcarpetas con nombres como megadrive, snes o gba " +
-                            "y pulsa Recargar en el menú de ajustes."
+                        else -> stringResource(R.string.systems_empty_detail, root)
                     },
                 )
             } else {
@@ -224,7 +234,7 @@ internal fun SystemsScreen(
             enter = slideInHorizontally(initialOffsetX = { it }),
             exit = slideOutHorizontally(targetOffsetX = { it }),
         ) {
-            SettingsMenu(state, onIntent, onChooseRootFolder, onOpenPcCopy, onOpenControllers)
+            SettingsMenu(state, onIntent, onChooseRootFolder, onOpenPcCopy, onOpenControllers, onOpenScreenScraper, onOpenCredits, onOpenTutorial)
         }
     }
 }
@@ -236,6 +246,9 @@ private fun SettingsMenu(
     onChooseRootFolder: () -> Unit,
     onOpenPcCopy: () -> Unit,
     onOpenControllers: () -> Unit,
+    onOpenScreenScraper: () -> Unit,
+    onOpenCredits: () -> Unit,
+    onOpenTutorial: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val firstItem = remember { FocusRequester() }
@@ -249,10 +262,12 @@ private fun SettingsMenu(
             .fillMaxHeight()
             .width(360.dp)
             .background(Color(0xFF141C2B))
+            // Many options: the panel scrolls with the focus instead of cutting the last ones off.
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Ajustes", color = colors.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.systems_settings), color = colors.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         state.rootFolder?.let { root ->
             Text(
                 root,
@@ -266,46 +281,72 @@ private fun SettingsMenu(
         Spacer(modifier = Modifier.height(8.dp))
         if (canReload) {
             TvButton(
-                "Recargar biblioteca",
+                stringResource(R.string.settings_reload),
                 { onIntent(LibraryIntent.Refresh) },
                 Modifier.fillMaxWidth().focusRequester(firstItem),
             )
         }
         TvButton(
-            "Carpeta de ROMs",
+            stringResource(R.string.rom_folder_title),
             {
                 onIntent(LibraryIntent.CloseSettings)
                 onChooseRootFolder()
             },
             Modifier.fillMaxWidth().then(if (canReload) Modifier else Modifier.focusRequester(firstItem)),
         )
+        if (BuildConfig.PC_COPY) {
+            TvButton(
+                stringResource(R.string.pc_copy_title),
+                {
+                    onIntent(LibraryIntent.CloseSettings)
+                    onOpenPcCopy()
+                },
+                Modifier.fillMaxWidth(),
+            )
+        }
         TvButton(
-            "Copiar ROMs desde PC",
-            {
-                onIntent(LibraryIntent.CloseSettings)
-                onOpenPcCopy()
-            },
-            Modifier.fillMaxWidth(),
-        )
-        TvButton(
-            "Mandos",
+            stringResource(R.string.controllers_title),
             {
                 onIntent(LibraryIntent.CloseSettings)
                 onOpenControllers()
             },
             Modifier.fillMaxWidth(),
         )
+        if (BuildConfig.SCREENSCRAPER) {
+            TvButton(
+                stringResource(R.string.screenscraper_account_title),
+                {
+                    onIntent(LibraryIntent.CloseSettings)
+                    onOpenScreenScraper()
+                },
+                Modifier.fillMaxWidth(),
+            )
+        }
         TvButton(
-            "Ajustes del dispositivo",
+            stringResource(R.string.settings_device),
             { onIntent(LibraryIntent.OpenDeviceSettings) },
             Modifier.fillMaxWidth(),
         )
-        state.settingsError?.let { Text(it, color = colors.error) }
-        Spacer(modifier = Modifier.weight(1f))
+        state.settingsError?.let { Text(it.asString(), color = colors.error) }
+        TvButton(
+            stringResource(R.string.settings_guide),
+            {
+                onIntent(LibraryIntent.CloseSettings)
+                onOpenTutorial()
+            },
+            Modifier.fillMaxWidth(),
+        )
+        TvButton(
+            stringResource(R.string.settings_credits),
+            {
+                onIntent(LibraryIntent.CloseSettings)
+                onOpenCredits()
+            },
+            Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            "Imágenes de consolas: tema «recalbox Next 2025» de Bounitos y la comunidad de Recalbox " +
-                "(Supernature2k, Paradadf, Raspac), licencia CC BY-NC-ND 4.0. Los logotipos y marcas " +
-                "pertenecen a sus propietarios. Textos de sistemas: Wikipedia (CC BY-SA).",
+            stringResource(R.string.settings_footer, BuildConfig.VERSION_NAME),
             color = colors.onSurfaceVariant.copy(alpha = 0.7f),
             fontSize = 11.sp,
             lineHeight = 14.sp,
@@ -342,9 +383,10 @@ private fun SystemCard(
             .clickable(onClick = onClick)
             .padding(18.dp),
     ) {
-        SystemImage(
+        SystemArt(
             system.id,
-            Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.45f),
+            glyphColor = if (focused) colors.onPrimary.copy(alpha = 0.55f) else colors.primary.copy(alpha = 0.45f),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.45f),
         )
         Text(
             system.id.uppercase(),
@@ -395,10 +437,10 @@ private fun SystemHero(system: GameSystem, info: SystemInfo?) {
     ) {
         // The local console picture; Wikipedia's photo only for systems without one.
         val photo = info?.image
-        if (hasSystemPicture(system.id)) {
-            SystemImage(system.id, Modifier.fillMaxHeight().width(250.dp))
-        } else if (photo != null) key(photo) {
-            CoverImage(photo, Modifier.fillMaxHeight().width(250.dp))
+        when {
+            hasSystemPicture(system.id) -> SystemImage(system.id, Modifier.fillMaxHeight().width(250.dp))
+            photo != null -> key(photo) { CoverImage(photo, Modifier.fillMaxHeight().width(250.dp)) }
+            else -> SystemGlyph(system.id, colors.primary.copy(alpha = 0.6f), Modifier.fillMaxHeight().width(250.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             makerAndYear(system)?.let {
@@ -420,7 +462,7 @@ private fun SystemHero(system: GameSystem, info: SystemInfo?) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                info?.extract ?: "Carpeta: ${File(system.folder).name}",
+                info?.extract ?: stringResource(R.string.systems_hero_folder, File(system.folder).name),
                 color = colors.onSurfaceVariant,
                 fontSize = 14.sp,
                 lineHeight = 19.sp,
@@ -430,7 +472,7 @@ private fun SystemHero(system: GameSystem, info: SystemInfo?) {
             if (info != null) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Texto: Wikipedia (CC BY-SA)",
+                    stringResource(R.string.systems_hero_wikipedia),
                     color = colors.onSurfaceVariant.copy(alpha = 0.6f),
                     fontSize = 11.sp,
                 )
@@ -447,4 +489,4 @@ private val systemPictures = setOf(
     "lynx", "wonderswan", "wonderswancolor", "msx",
 )
 
-private fun hasSystemPicture(systemId: String): Boolean = systemId in systemPictures
+private fun hasSystemPicture(systemId: String): Boolean = BuildConfig.CONSOLE_PICTURES && systemId in systemPictures

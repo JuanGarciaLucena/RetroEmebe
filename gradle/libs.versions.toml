@@ -1,16 +1,39 @@
 [versions]
-agp = "9.2.1"
-coreKtx = "1.10.1"
-appcompat = "1.6.1"
-kotlin = "2.2.10"
-composeBom = "2024.09.00"
-tvFoundation = "1.0.0-alpha07"
-tvMaterial = "1.0.0-alpha07"
-lifecycle = "2.8.7"
-activityCompose = "1.8.0"
+# Android Studio Rabbit 2 (2026.2.2) supports AGP up to 9.5; AGP 9.5 needs Gradle 9.6.0.
+# Raise AGP only together with Android Studio.
+agp = "9.5.3"
+coreKtx = "1.19.1"
+appcompat = "1.8.0"
+# AGP 9.5 brings Kotlin 2.2.10; the root build.gradle.kts raises it to this version so that
+# libraries built with Kotlin 2.4 can be used. Keep it equal to the classpath line there.
+kotlin = "2.4.10"
+# Symbol processing for Hilt (and Room, if ever needed). Since 2.3.0 KSP does not depend on the
+# Kotlin version.
+ksp = "2.3.12"
+# Dependency injection. Hilt 2.59+ needs AGP 9 (and works only with it); 2.60.1 is built with Kotlin 2.3.
+hilt = "2.60.1"
+# hiltViewModel() for Compose (androidx.hilt.lifecycle.viewmodel.compose).
+androidxHilt = "1.4.0"
+# Compose 1.12 (stable). Compose for TV stable below; tv-foundation is no longer used.
+composeBom = "2026.09.00"
+tvMaterial = "1.1.0"
+lifecycle = "2.11.0"
+activityCompose = "1.13.0"
 smbj = "0.15.0"
 documentfile = "1.0.1"
 androidsvg = "1.4"
+# Image loading for covers (local files only: no network module).
+# Built with Kotlin 2.4: needs the Kotlin set in the root build.gradle.kts (2.4.x).
+coil = "3.6.3"
+datastore = "1.3.0"
+# Navigation between screens: the back stack is a typed list kept by NavigationViewModel.
+navigation3 = "1.2.2"
+# Unit tests (src/test, on the computer: no TV, no emulator).
+junit = "4.13.2"
+# XML parser for the gamelist.xml tests; on the TV Android brings its own.
+kxml2 = "2.3.0"
+# Main dispatcher and virtual time for the ViewModel tests.
+coroutinesTest = "1.11.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -22,7 +45,6 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
-androidx-tv-foundation = { group = "androidx.tv", name = "tv-foundation", version.ref = "tvFoundation" }
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tvMaterial" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
@@ -32,8 +54,20 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 smbj = { group = "com.hierynomus", name = "smbj", version.ref = "smbj" }
 androidsvg = { group = "com.caverock", name = "androidsvg-aar", version.ref = "androidsvg" }
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" }
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+androidx-hilt-lifecycle-viewmodel-compose = { group = "androidx.hilt", name = "hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 

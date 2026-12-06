@@ -2,10 +2,14 @@
 
 package com.emebesoft.retroemebe.ui.library
 
-import android.graphics.BitmapFactory
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.ui.components.asString
+import com.emebesoft.retroemebe.BuildConfig
+import coil3.compose.AsyncImage
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -30,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -41,8 +42,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -56,8 +55,6 @@ import androidx.tv.material3.Text
 import com.emebesoft.retroemebe.ui.components.TvButton
 import com.emebesoft.retroemebe.ui.components.TvPage
 import com.emebesoft.retroemebe.ui.components.panelShape
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Games of the active system: alphabetical list on the left, details and cover on the right. */
@@ -111,33 +108,41 @@ internal fun GamesScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (state.canScrape) TvButton("Scraper", onOpenScraper)
-            TvButton("Recargar", {
+            if (state.canScrape) TvButton(stringResource(R.string.games_scraper), onOpenScraper)
+            TvButton(stringResource(R.string.games_reload), {
                 focusOnGameLoad = true
                 onIntent(LibraryIntent.ReloadGames)
             })
-            TvButton("Editar", onEditSystem, Modifier.focusRequester(primaryFocus))
+            TvButton(stringResource(R.string.games_edit), onEditSystem, Modifier.focusRequester(primaryFocus))
         }
 
         state.scrapeNotice?.let { notice ->
             Text(
-                notice,
+                notice.asString(),
                 color = if (state.scrapeFailed) colors.error else colors.onSurfaceVariant,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (message != null) Text(message, color = colors.error)
+        if (message != null) Text(message.asString(), color = colors.error)
+        // Without a scraper, the only source of names, texts and covers is the user's gamelist.xml.
+        if (!BuildConfig.SCRAPER && !loading && games.isNotEmpty() && metadata.isEmpty()) {
+            Text(
+                stringResource(R.string.games_gamelist_hint),
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+            )
+        }
 
         if (games.isEmpty()) {
             GamePanel(
                 modifier = Modifier.weight(1f),
                 label = active.name,
                 title = when {
-                    loading -> "Leyendo la carpeta…"
-                    message != null -> "Biblioteca no disponible"
-                    else -> "No hay juegos en esta carpeta"
+                    loading -> stringResource(R.string.games_reading)
+                    message != null -> stringResource(R.string.games_unavailable)
+                    else -> stringResource(R.string.games_empty)
                 },
                 detail = active.folder,
             )
@@ -151,7 +156,7 @@ internal fun GamesScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        if (games.size == 1) "1 JUEGO" else "${games.size} JUEGOS",
+                        pluralStringResource(R.plurals.games_count, games.size, games.size),
                         color = colors.onSurfaceVariant,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
@@ -288,22 +293,17 @@ internal fun GamePanel(
     }
 }
 
+/**
+ * A cover from a local file, loaded by Coil off the main thread at the size it is shown and kept
+ * in memory, so going back over a game does not decode it again.
+ */
 @Composable
 internal fun CoverImage(file: File, modifier: Modifier, alignment: Alignment = Alignment.Center) {
-    val bitmap by produceState<ImageBitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(file.path, bounds)
-                val options = BitmapFactory.Options().apply { inSampleSize = 1 }
-                while (maxOf(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 960) {
-                    options.inSampleSize *= 2
-                }
-                BitmapFactory.decodeFile(file.path, options)?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    Box(modifier, contentAlignment = alignment) {
-        bitmap?.let { Image(it, contentDescription = "Carátula", contentScale = ContentScale.Fit) }
-    }
+    AsyncImage(
+        model = file,
+        contentDescription = stringResource(R.string.games_cover),
+        modifier = modifier,
+        alignment = alignment,
+        contentScale = ContentScale.Fit,
+    )
 }

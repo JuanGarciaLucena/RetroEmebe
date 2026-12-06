@@ -1,12 +1,16 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Keep rules for every version. AGP combines the .keep files of src/<variant>/keepRules.
+# https://d.android.com/r/tools/r8/keep-rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Readable line numbers in the crash log (last-crash.txt), decoded with mapping.txt.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# smbj and its dependencies refer to desktop Java classes that Android does not have; those
+# paths are never used on Android. (The Play version does not use smbj at all.)
+-dontwarn org.slf4j.**
+-dontwarn org.bouncycastle.**
+-dontwarn javax.**
+-dontwarn org.ietf.jgss.**
+-dontwarn com.hierynomus.**
+-dontwarn net.engio.mbassy.**
+-dontwarn com.caverock.androidsvg.**

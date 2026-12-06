@@ -1,7 +1,10 @@
 package com.emebesoft.retroemebe.data
 
-import com.emebesoft.retroemebe.Game
-import com.emebesoft.retroemebe.GameSystem
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.model.checkUi
+import com.emebesoft.retroemebe.model.Game
+import com.emebesoft.retroemebe.model.GameSystem
 import java.io.File
 import java.util.Locale
 
@@ -18,8 +21,8 @@ private val systemDirectories = setOf(
 
 internal fun scanGames(system: GameSystem, onDirectory: ((File) -> Unit)? = null): List<Game> {
     val root = File(system.folder)
-    check(root.isDirectory) { "La carpeta no está disponible. Revisa la ruta o reconecta el USB." }
-    check(root.canRead()) { "RetroEmebe no tiene permiso para leer esta carpeta." }
+    checkUi(root.isDirectory) { UiText.res(R.string.library_error_folder_unavailable) }
+    checkUi(root.canRead()) { UiText.res(R.string.library_error_folder_permission) }
 
     val visited = mutableSetOf<String>()
     val directories = ArrayDeque<File>()
@@ -31,9 +34,9 @@ internal fun scanGames(system: GameSystem, onDirectory: ((File) -> Unit)? = null
         if (!visited.add(directory.canonicalPath)) continue
         val files = directory.listFiles()
         if (files == null) {
-            check(directory != root) { "No se pudo leer la carpeta." }
+            checkUi(directory != root) { UiText.res(R.string.library_error_folder_read) }
             // An unreadable subfolder is skipped, as in the library; a vanished root means the USB was removed.
-            check(root.isDirectory) { "La carpeta ya no está disponible. ¿Se ha desconectado el USB?" }
+            checkUi(root.isDirectory) { UiText.res(R.string.library_error_folder_gone) }
             continue
         }
         for (file in files) {

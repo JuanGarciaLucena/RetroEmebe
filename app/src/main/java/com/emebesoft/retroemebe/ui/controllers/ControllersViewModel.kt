@@ -1,19 +1,20 @@
 package com.emebesoft.retroemebe.ui.controllers
 
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.model.toUiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.emebesoft.retroemebe.GameSystem
-import com.emebesoft.retroemebe.RetroEmebeApp
-import com.emebesoft.retroemebe.data.ControlsConfig
-import com.emebesoft.retroemebe.data.RetroArchControls
-import com.emebesoft.retroemebe.data.RetroArchCores
-import com.emebesoft.retroemebe.data.RetroPadButton
+import com.emebesoft.retroemebe.model.GameSystem
+import com.emebesoft.retroemebe.data.retroarch.ControlsConfig
+import com.emebesoft.retroemebe.data.retroarch.RetroArchControls
+import com.emebesoft.retroemebe.data.retroarch.RetroArchCores
+import com.emebesoft.retroemebe.data.retroarch.RetroPadButton
 import com.emebesoft.retroemebe.data.SystemRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -26,7 +27,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class ControllersViewModel(
+@HiltViewModel
+internal class ControllersViewModel @Inject constructor(
     private val controls: RetroArchControls,
     private val systems: SystemRepository,
     private val cores: RetroArchCores,
@@ -140,7 +142,7 @@ internal class ControllersViewModel(
                 }
                 val code = buttonCode(event.binding)
                 if (code == null) {
-                    _state.update { it.copy(error = "La cruceta y los gatillos analógicos no sirven aquí: elige un botón.") }
+                    _state.update { it.copy(error = UiText.res(R.string.controllers_error_capture_not_button)) }
                     return
                 }
                 saveConfig(state.config.with(target, code))
@@ -161,16 +163,16 @@ internal class ControllersViewModel(
             return
         }
         val input = state.wizardInput ?: return
-        var error: String? = null
+        var error: UiText? = null
         val bindings = when {
             held -> state.wizardBindings - input
             input.stick != null && !isAxisBinding(event.binding) -> {
                 // A button pressed while a stick is asked: ask again rather than bind it.
-                _state.update { it.copy(error = "Mueve el stick (o mantén un botón para saltarlo).", pressed = emptySet()) }
+                _state.update { it.copy(error = UiText.res(R.string.controllers_error_wizard_move_stick), pressed = emptySet()) }
                 return
             }
             input == PadInput.HOTKEY && buttonCode(event.binding) == null -> {
-                error = "La cruceta o un gatillo analógico no pueden ser el botón de atajos; se ha saltado."
+                error = UiText.res(R.string.controllers_error_wizard_hotkey_skipped)
                 state.wizardBindings - input
             }
             else -> state.wizardBindings + (input to event.binding)
@@ -209,7 +211,7 @@ internal class ControllersViewModel(
     private fun capture(target: ControlTarget) {
         val state = _state.value
         if (target.needsHotkey && state.config.hotkey == null) {
-            _state.update { it.copy(error = "Primero elige el botón de atajos: «${target.title}» se hace manteniéndolo pulsado.") }
+            _state.update { it.copy(error = UiText.res(R.string.controllers_error_needs_hotkey, UiText.res(target.title))) }
             return
         }
         downTimes.clear()
@@ -222,10 +224,10 @@ internal class ControllersViewModel(
         _state.update { it.copy(config = config, busy = true, message = null, error = null) }
         viewModelScope.launch {
             val error = withContext(Dispatchers.IO) {
-                runCatching { controls.saveConfig(config) }.getOrElse { it.message ?: "Error al guardar" }
+                runCatching { controls.saveConfig(config) }.getOrElse { it.toUiText(R.string.controllers_error_save_generic) }
             }
             _state.update {
-                it.copy(busy = false, error = error, message = if (error == null) "Guardado en RetroArch." else null)
+                it.copy(busy = false, error = error, message = if (error == null) UiText.res(R.string.controllers_saved_retroarch) else null)
             }
         }
     }
@@ -275,9 +277,9 @@ internal class ControllersViewModel(
                 it.copy(
                     busy = false,
                     message = result.getOrNull()?.let { path ->
-                        if (state.remap.isEmpty()) "Sin cambios: se quitó $path" else "Guardado en $path"
+                        UiText.res(if (state.remap.isEmpty()) R.string.controllers_remap_removed else R.string.controllers_remap_saved, path)
                     },
-                    error = result.exceptionOrNull()?.let { e -> "No se pudo guardar: ${e.message}" },
+                    error = result.exceptionOrNull()?.let { e -> UiText.res(R.string.controllers_error_save, e.toUiText(R.string.common_unknown_error)) },
                 )
             }
         }
@@ -292,16 +294,6 @@ internal class ControllersViewModel(
         }
         .distinctBy { it.descriptor }
         .map { ControllerInfo(it.name, it.vendorId, it.productId) }
-
-    companion object {
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as RetroEmebeApp
-                val container = app.container
-                ControllersViewModel(container.controls, container.systems, container.retroArchCores)
-            }
-        }
-    }
 }
 
 private fun ControlsConfig.with(target: ControlTarget, value: Int?): ControlsConfig = when (target) {
