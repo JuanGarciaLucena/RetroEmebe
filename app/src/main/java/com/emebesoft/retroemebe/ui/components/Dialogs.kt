@@ -1,5 +1,7 @@
 package com.emebesoft.retroemebe.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.emebesoft.retroemebe.R
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -25,6 +27,9 @@ internal fun TextInputDialog(
     val context = LocalContext.current
     val currentOnSubmit by rememberUpdatedState(onSubmit)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    // Read here: the dialog is built outside the composition.
+    val accept = stringResource(R.string.common_accept)
+    val cancel = stringResource(R.string.common_cancel)
     DisposableEffect(title) {
         val input = EditText(context).apply {
             setSingleLine()
@@ -36,13 +41,13 @@ internal fun TextInputDialog(
             // The keyboard's own confirm key accepts the text: on a TV the dialog buttons
             // are often hidden behind the keyboard or out of reach of the remote.
             imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-            setImeActionLabel("Aceptar", EditorInfo.IME_ACTION_DONE)
+            setImeActionLabel(accept, EditorInfo.IME_ACTION_DONE)
         }
         val dialog = AlertDialog.Builder(context)
             .setTitle(title)
             .setView(input)
-            .setNegativeButton("Cancelar") { _, _ -> currentOnDismiss() }
-            .setPositiveButton("Aceptar") { _, _ -> currentOnSubmit(input.text.toString().trim()) }
+            .setNegativeButton(cancel) { _, _ -> currentOnDismiss() }
+            .setPositiveButton(accept) { _, _ -> currentOnSubmit(input.text.toString().trim()) }
             .setOnDismissListener { currentOnDismiss() }
             .create()
         input.setOnEditorActionListener { _, actionId, event ->
@@ -75,10 +80,11 @@ internal fun ConfirmDialog(
     val context = LocalContext.current
     val currentOnConfirm by rememberUpdatedState(onConfirm)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val cancel = stringResource(R.string.common_cancel)
     DisposableEffect(title) {
         val dialog = AlertDialog.Builder(context)
             .setTitle(title)
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(cancel, null)
             .setPositiveButton(confirmLabel) { _, _ -> currentOnConfirm() }
             .setOnDismissListener { currentOnDismiss() }
             .show()

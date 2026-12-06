@@ -1,5 +1,7 @@
 package com.emebesoft.retroemebe.data
 
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -10,7 +12,7 @@ internal class DeviceSettings(context: Context) {
     private val context = context.applicationContext
 
     /** Returns null when Settings opened, or a message explaining why it could not. */
-    fun open(): String? {
+    fun open(): UiText? {
         val candidates = listOf(
             Intent(Settings.ACTION_SETTINGS),
             // Android TV settings, in case a launcher hides the generic entry point.
@@ -27,6 +29,6 @@ internal class DeviceSettings(context: Context) {
                 continue
             }
         }
-        return "No se pudieron abrir los ajustes del dispositivo."
+        return UiText.res(R.string.device_settings_error)
     }
 }

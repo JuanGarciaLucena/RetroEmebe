@@ -1,5 +1,8 @@
 package com.emebesoft.retroemebe.data
 
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.model.UiTextException
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -72,9 +75,9 @@ private class DocumentRomFolder(
     override fun create(name: String): OutputStream {
         val file = directory.findFile(name)
             ?: directory.createFile("application/octet-stream", name)
-            ?: throw IOException("No se pudo crear $name en la carpeta de ROMs.")
+            ?: throw UiTextException(UiText.res(R.string.rom_folder_error_create, name))
         return resolver.openOutputStream(file.uri, "wt")
-            ?: throw IOException("No se pudo escribir $name en la carpeta de ROMs.")
+            ?: throw UiTextException(UiText.res(R.string.rom_folder_error_write, name))
     }
 
     override fun delete(name: String) {

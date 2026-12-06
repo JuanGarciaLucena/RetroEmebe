@@ -1,11 +1,20 @@
 package com.emebesoft.retroemebe.data
 
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.model.UiTextException
+import com.emebesoft.retroemebe.model.checkUi
 import android.content.Context
-import com.emebesoft.retroemebe.GameSystem
-import com.emebesoft.retroemebe.KnownSystem
-import com.emebesoft.retroemebe.folderKey
-import com.emebesoft.retroemebe.knownSystems
-import com.emebesoft.retroemebe.parseExtensions
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.SharedPreferencesMigration
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.emebesoft.retroemebe.model.GameSystem
+import com.emebesoft.retroemebe.model.KnownSystem
+import com.emebesoft.retroemebe.model.folderKey
+import com.emebesoft.retroemebe.model.knownSystems
+import com.emebesoft.retroemebe.model.parseExtensions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,46 +32,71 @@ internal data class SystemOverride(
 
 private data class DetectedFolder(val key: String, val folder: String)
 
+// One DataStore per file: the first time it brings over the old SharedPreferences "library".
+private val Context.libraryStore: DataStore<Preferences> by preferencesDataStore(
+    name = "library",
+    produceMigrations = { context -> listOf(SharedPreferencesMigration(context, "library")) },
+)
+
 /**
  * The ROM folder, the systems found in it by the last analysis and the user's adjustments.
- * Publishes the resulting systems, sorted by name.
+ * Publishes the resulting systems, sorted by name. An interface so ViewModel tests can use a fake.
  */
-internal class SystemRepository(context: Context) {
-    private val preferences = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+internal interface SystemRepository {
+    val rootFolder: StateFlow<String?>
+    val systems: StateFlow<List<GameSystem>>
 
-    private val _rootFolder = MutableStateFlow(preferences.getString(KEY_ROOT, null))
-    val rootFolder: StateFlow<String?> = _rootFolder.asStateFlow()
+    /** The system table's defaults for [key]. */
+    fun defaults(key: String): KnownSystem?
 
-    @Volatile private var detected: List<DetectedFolder> = loadDetected()
-    @Volatile private var overrides: Map<String, SystemOverride> = loadOverrides()
-
-    private val _systems = MutableStateFlow(buildSystems())
-    val systems: StateFlow<List<GameSystem>> = _systems.asStateFlow()
-
-    fun defaults(key: String): KnownSystem? = knownSystems.firstOrNull { it.key == key }
-
-    fun override(key: String): SystemOverride? = overrides[key]
+    fun override(key: String): SystemOverride?
 
     /** Changes the ROM folder and forgets the systems of the previous one until it is analysed. */
-    fun setRootFolder(path: String): Boolean {
-        val saved = preferences.edit().putString(KEY_ROOT, path).remove(KEY_DETECTED).commit()
-        if (saved) {
-            _rootFolder.value = path
-            detected = emptyList()
-            publish()
-        }
-        return saved
-    }
+    fun setRootFolder(path: String): Boolean
 
     /**
      * Looks for known system folders with games directly under the ROM folder and remembers them.
      * Blocking: call it off the main thread. [onFolder] runs before each folder, to allow cancelling.
      */
-    fun analyze(onFolder: () -> Unit = {}) {
-        val path = checkNotNull(_rootFolder.value) { "Elige primero la carpeta de ROMs." }
+    fun analyze(onFolder: () -> Unit = {})
+
+    /** Saves the user's adjustments for a system; null goes back to the defaults. */
+    fun saveOverride(key: String, override: SystemOverride?): Boolean
+}
+
+/** [SystemRepository] kept on the TV (DataStore) and read from the ROM folder. */
+internal class LocalSystemRepository(context: Context) : SystemRepository {
+    private val preferences = CachedPreferences(context.applicationContext.libraryStore)
+
+    private val _rootFolder = MutableStateFlow(preferences.current()[KEY_ROOT])
+    override val rootFolder: StateFlow<String?> = _rootFolder.asStateFlow()
+
+    @Volatile private var detected: List<DetectedFolder> = loadDetected()
+    @Volatile private var overrides: Map<String, SystemOverride> = loadOverrides()
+
+    private val _systems = MutableStateFlow(buildSystems())
+    override val systems: StateFlow<List<GameSystem>> = _systems.asStateFlow()
+
+    override fun defaults(key: String): KnownSystem? = knownSystems.firstOrNull { it.key == key }
+
+    override fun override(key: String): SystemOverride? = overrides[key]
+
+    override fun setRootFolder(path: String): Boolean {
+        preferences.edit {
+            it[KEY_ROOT] = path
+            it.remove(KEY_DETECTED)
+        }
+        _rootFolder.value = path
+        detected = emptyList()
+        publish()
+        return true
+    }
+
+    override fun analyze(onFolder: () -> Unit) {
+        val path = _rootFolder.value ?: throw UiTextException(UiText.res(R.string.library_error_choose_root))
         val root = File(path)
-        check(root.isDirectory) { "La carpeta de ROMs no está disponible. Revisa la ruta o reconecta el USB." }
-        val folders = checkNotNull(root.listFiles()) { "No se pudo leer la carpeta de ROMs." }
+        checkUi(root.isDirectory) { UiText.res(R.string.library_error_root_unavailable) }
+        val folders = (root.listFiles() ?: throw UiTextException(UiText.res(R.string.library_error_root_read)))
             .filter { it.isDirectory && !it.isHidden }
             .sortedBy { it.name.lowercase(Locale.ROOT) }
         val found = mutableListOf<DetectedFolder>()
@@ -77,15 +111,12 @@ internal class SystemRepository(context: Context) {
         }
         val array = JSONArray()
         found.forEach { array.put(JSONObject().put("key", it.key).put("folder", it.folder)) }
-        check(preferences.edit().putString(KEY_DETECTED, array.toString()).commit()) {
-            "No se pudo guardar el resultado del análisis."
-        }
+        preferences.edit { it[KEY_DETECTED] = array.toString() }
         detected = found
         publish()
     }
 
-    /** Saves the user's adjustments for a system; null goes back to the defaults. */
-    fun saveOverride(key: String, override: SystemOverride?): Boolean {
+    override fun saveOverride(key: String, override: SystemOverride?): Boolean {
         val updated = if (override == null) overrides - key else overrides + (key to override)
         val json = JSONObject()
         updated.forEach { (systemKey, value) ->
@@ -95,12 +126,10 @@ internal class SystemRepository(context: Context) {
                 value.extensions?.let { put("extensions", it.joinToString(", ")) }
             })
         }
-        val saved = preferences.edit().putString(KEY_OVERRIDES, json.toString()).commit()
-        if (saved) {
-            overrides = updated
-            publish()
-        }
-        return saved
+        preferences.edit { it[KEY_OVERRIDES] = json.toString() }
+        overrides = updated
+        publish()
+        return true
     }
 
     private fun publish() {
@@ -120,7 +149,7 @@ internal class SystemRepository(context: Context) {
     }.sortedBy { it.name.lowercase(Locale.ROOT) }
 
     private fun loadDetected(): List<DetectedFolder> {
-        val raw = preferences.getString(KEY_DETECTED, null) ?: return emptyList()
+        val raw = preferences.current()[KEY_DETECTED] ?: return emptyList()
         return runCatching {
             val array = JSONArray(raw)
             List(array.length()) { index ->
@@ -131,7 +160,7 @@ internal class SystemRepository(context: Context) {
     }
 
     private fun loadOverrides(): Map<String, SystemOverride> {
-        val raw = preferences.getString(KEY_OVERRIDES, null) ?: return emptyMap()
+        val raw = preferences.current()[KEY_OVERRIDES] ?: return emptyMap()
         return runCatching {
             val json = JSONObject(raw)
             json.keys().asSequence().associateWith { key ->
@@ -147,8 +176,8 @@ internal class SystemRepository(context: Context) {
     }
 
     private companion object {
-        const val KEY_ROOT = "rootFolder"
-        const val KEY_DETECTED = "detected"
-        const val KEY_OVERRIDES = "overrides"
+        val KEY_ROOT = stringPreferencesKey("rootFolder")
+        val KEY_DETECTED = stringPreferencesKey("detected")
+        val KEY_OVERRIDES = stringPreferencesKey("overrides")
     }
 }

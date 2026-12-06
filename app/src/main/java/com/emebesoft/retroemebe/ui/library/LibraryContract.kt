@@ -1,11 +1,14 @@
 package com.emebesoft.retroemebe.ui.library
 
-import com.emebesoft.retroemebe.Game
-import com.emebesoft.retroemebe.GameSystem
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.BuildConfig
+import com.emebesoft.retroemebe.model.Game
+import com.emebesoft.retroemebe.model.GameSystem
 import com.emebesoft.retroemebe.data.SystemInfo
-import com.emebesoft.retroemebe.scraper.GameMetadata
-import com.emebesoft.retroemebe.scraper.ScrapeStatus
-import com.emebesoft.retroemebe.scraper.ScrapeTask
+import com.emebesoft.retroemebe.data.scraper.GameMetadata
+import com.emebesoft.retroemebe.data.scraper.ScrapeStatus
+import com.emebesoft.retroemebe.data.scraper.ScrapeTask
 
 /** Everything the library screen shows. [games] are already in alphabetical order. */
 internal data class LibraryState(
@@ -19,13 +22,13 @@ internal data class LibraryState(
     val loading: Boolean = false,
     val storageSupported: Boolean = true,
     val canRead: Boolean = false,
-    val analysisError: String? = null,
-    val scanError: String? = null,
-    val actionError: String? = null,
+    val analysisError: UiText? = null,
+    val scanError: UiText? = null,
+    val actionError: UiText? = null,
     val scrape: ScrapeTask? = null,
     /** Side menu of the systems screen. */
     val settingsOpen: Boolean = false,
-    val settingsError: String? = null,
+    val settingsError: UiText? = null,
     /** Wikipedia information by system id; systems without it are simply missing. */
     val systemInfo: Map<String, SystemInfo> = emptyMap(),
 ) {
@@ -34,18 +37,18 @@ internal data class LibraryState(
 
     val showStorageAction: Boolean get() = storageSupported && !canRead
 
-    val canScrape: Boolean get() = canRead && active != null
+    /** The Google Play version has no scraper. */
+    val canScrape: Boolean get() = BuildConfig.SCRAPER && canRead && active != null
 
     /** One line about a scan that runs in the background, or that failed there. */
-    val scrapeNotice: String?
+    val scrapeNotice: UiText?
         get() = scrape?.let { task ->
             when (task.status) {
                 ScrapeStatus.Running -> task.progress
-                    ?.let { "Escaneando ${task.systemName} · ${it.processed} de ${it.total}" }
-                    ?: "Escaneando ${task.systemName}…"
-                ScrapeStatus.Stopping -> "Pausando el escaneo de ${task.systemName}…"
-                ScrapeStatus.Failed ->
-                    "El escaneo de ${task.systemName} ha fallado. Abre su scraper para ver el detalle."
+                    ?.let { UiText.res(R.string.library_scraping_progress, task.systemName, it.processed, it.total) }
+                    ?: UiText.res(R.string.library_scraping, task.systemName)
+                ScrapeStatus.Stopping -> UiText.res(R.string.library_scraping_pausing, task.systemName)
+                ScrapeStatus.Failed -> UiText.res(R.string.library_scraping_failed, task.systemName)
                 ScrapeStatus.Finished, ScrapeStatus.Paused -> null
             }
         }
@@ -53,15 +56,17 @@ internal data class LibraryState(
     val scrapeFailed: Boolean get() = scrape?.status == ScrapeStatus.Failed
 
     /** Storage and folder analysis problems, shown on the systems screen. */
-    val systemsMessage: String?
+    val systemsMessage: UiText?
         get() = when {
-            !storageSupported -> "Este APK lee carpetas de ROMs en Android 9 y 10."
-            !canRead -> "Concede acceso al almacenamiento para leer tus ROMs."
+            !storageSupported -> UiText.res(R.string.library_storage_unsupported)
+            !canRead && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R ->
+                UiText.res(R.string.library_storage_all_files)
+            !canRead -> UiText.res(R.string.library_storage_permission)
             else -> analysisError
         }
 
     /** Problems reading or launching games, shown on the games screen. */
-    val gamesMessage: String? get() = actionError ?: scanError
+    val gamesMessage: UiText? get() = actionError ?: scanError
 }
 
 /** Everything the user, or another screen, can ask the library to do. */

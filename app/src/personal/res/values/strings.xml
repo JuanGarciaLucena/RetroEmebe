@@ -1,0 +1,4 @@
+<resources>
+    <!-- Told apart from the Google Play version ("RetroEmebe") when both are installed. -->
+    <string name="app_name">RetroEmebe Personal</string>
+</resources>

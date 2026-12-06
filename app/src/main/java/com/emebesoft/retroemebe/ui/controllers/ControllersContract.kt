@@ -1,49 +1,54 @@
 package com.emebesoft.retroemebe.ui.controllers
 
 import android.view.KeyEvent
-import com.emebesoft.retroemebe.GameSystem
-import com.emebesoft.retroemebe.data.ButtonRemap
-import com.emebesoft.retroemebe.data.ControlsConfig
-import com.emebesoft.retroemebe.data.MenuCombo
-import com.emebesoft.retroemebe.data.RetroPadButton
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.model.UiText
+import com.emebesoft.retroemebe.model.GameSystem
+import com.emebesoft.retroemebe.data.retroarch.ButtonRemap
+import com.emebesoft.retroemebe.data.retroarch.ControlsConfig
+import com.emebesoft.retroemebe.data.retroarch.MenuCombo
+import com.emebesoft.retroemebe.data.retroarch.RetroPadButton
 
 internal enum class ControllersStep { Home, Wizard, Test, Capture, Combo, Systems, Remap }
 
 /** Settings that take one button of the controller. */
-internal enum class ControlTarget(val title: String, val needsHotkey: Boolean = false) {
-    COIN("Botón de moneda"),
-    HOTKEY("Botón de atajos"),
-    EXIT("Salir del juego", needsHotkey = true),
-    SAVE("Guardar partida", needsHotkey = true),
-    LOAD("Cargar partida", needsHotkey = true),
+internal enum class ControlTarget(@StringRes val title: Int, val needsHotkey: Boolean = false) {
+    COIN(R.string.controllers_target_coin),
+    HOTKEY(R.string.controllers_target_hotkey),
+    EXIT(R.string.controllers_target_exit, needsHotkey = true),
+    SAVE(R.string.controllers_target_save, needsHotkey = true),
+    LOAD(R.string.controllers_target_load, needsHotkey = true),
 }
 
 /**
  * The inputs the set-up asks for, in order. [key] is the RetroArch name of the RetroPad button
  * (SNES layout: its B is the bottom face button); the hotkey has none, it is saved apart.
  */
-internal enum class PadInput(val label: String, val key: String?, val stick: String? = null) {
-    UP("Cruceta arriba", "up"),
-    DOWN("Cruceta abajo", "down"),
-    LEFT("Cruceta izquierda", "left"),
-    RIGHT("Cruceta derecha", "right"),
-    SOUTH("Botón inferior (A en Xbox)", "b"),
-    EAST("Botón derecho (B en Xbox)", "a"),
-    WEST("Botón izquierdo (X en Xbox)", "y"),
-    NORTH("Botón superior (Y en Xbox)", "x"),
-    L1("Botón superior izquierdo (LB)", "l"),
-    R1("Botón superior derecho (RB)", "r"),
-    L2("Gatillo izquierdo (LT)", "l2"),
-    R2("Gatillo derecho (RT)", "r2"),
-    L3("Pulsar el stick izquierdo", "l3"),
-    R3("Pulsar el stick derecho", "r3"),
-    LS_UP("Stick izquierdo hacia arriba", null, "l_y"),
-    LS_LEFT("Stick izquierdo hacia la izquierda", null, "l_x"),
-    RS_UP("Stick derecho hacia arriba", null, "r_y"),
-    RS_LEFT("Stick derecho hacia la izquierda", null, "r_x"),
-    SELECT("Select / Vista", "select"),
-    START("Start / Menú", "start"),
-    HOTKEY("Botón de atajos", null);
+internal enum class PadInput(@StringRes val label: Int, val key: String?, val stick: String? = null) {
+    UP(R.string.controllers_input_up, "up"),
+    DOWN(R.string.controllers_input_down, "down"),
+    LEFT(R.string.controllers_input_left, "left"),
+    RIGHT(R.string.controllers_input_right, "right"),
+    SOUTH(R.string.controllers_input_south, "b"),
+    EAST(R.string.controllers_input_east, "a"),
+    WEST(R.string.controllers_input_west, "y"),
+    NORTH(R.string.controllers_input_north, "x"),
+    L1(R.string.controllers_input_l1, "l"),
+    R1(R.string.controllers_input_r1, "r"),
+    L2(R.string.controllers_input_l2, "l2"),
+    R2(R.string.controllers_input_r2, "r2"),
+    L3(R.string.controllers_input_l3, "l3"),
+    R3(R.string.controllers_input_r3, "r3"),
+    LS_UP(R.string.controllers_input_ls_up, null, "l_y"),
+    LS_LEFT(R.string.controllers_input_ls_left, null, "l_x"),
+    RS_UP(R.string.controllers_input_rs_up, null, "r_y"),
+    RS_LEFT(R.string.controllers_input_rs_left, null, "r_x"),
+    SELECT(R.string.controllers_input_select, "select"),
+    START(R.string.controllers_input_start, "start"),
+    HOTKEY(R.string.controllers_input_hotkey, null);
 
     /** retroarch.cfg key for a button or hat binding. */
     val configKey: String? get() = key?.let { "input_player1_${it}_btn" }
@@ -60,9 +65,7 @@ internal enum class PadInput(val label: String, val key: String?, val stick: Str
 
 internal data class ControllerInfo(val name: String, val vendorId: Int, val productId: Int)
 
-internal data class PressedKey(val binding: String, val device: String) {
-    val name: String get() = bindingName(binding)
-}
+internal data class PressedKey(val binding: String, val device: String)
 
 internal data class ControllersState(
     val step: ControllersStep = ControllersStep.Home,
@@ -83,8 +86,8 @@ internal data class ControllersState(
     val remapCore: String? = null,
     val remap: ButtonRemap = emptyMap(),
     val busy: Boolean = false,
-    val message: String? = null,
-    val error: String? = null,
+    val message: UiText? = null,
+    val error: UiText? = null,
 ) {
     fun value(target: ControlTarget): Int? = when (target) {
         ControlTarget.COIN -> config.coin
@@ -138,7 +141,11 @@ internal sealed interface ControllersEffect {
 /** Holding a button this long skips an input in the set-up, or leaves the test with B. */
 internal const val HOLD_MS = 1500L
 
-/** Short name of a controller button: "A", "L1", "SELECT"… */
+/**
+ * Short name of a controller button: "A", "L1", "SELECT"… The names printed on controllers stay as
+ * they are in every language; the rest come from strings.xml.
+ */
+@Composable
 internal fun buttonName(keyCode: Int): String = when (keyCode) {
     KeyEvent.KEYCODE_BUTTON_A -> "A"
     KeyEvent.KEYCODE_BUTTON_B -> "B"
@@ -152,11 +159,11 @@ internal fun buttonName(keyCode: Int): String = when (keyCode) {
     KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
     KeyEvent.KEYCODE_BUTTON_SELECT -> "SELECT"
     KeyEvent.KEYCODE_BUTTON_START -> "START"
-    KeyEvent.KEYCODE_BUTTON_MODE -> "GUÍA"
-    KeyEvent.KEYCODE_DPAD_UP -> "CRUCETA ↑"
-    KeyEvent.KEYCODE_DPAD_DOWN -> "CRUCETA ↓"
-    KeyEvent.KEYCODE_DPAD_LEFT -> "CRUCETA ←"
-    KeyEvent.KEYCODE_DPAD_RIGHT -> "CRUCETA →"
+    KeyEvent.KEYCODE_BUTTON_MODE -> stringResource(R.string.controllers_button_guide)
+    KeyEvent.KEYCODE_DPAD_UP -> stringResource(R.string.controllers_dpad_up)
+    KeyEvent.KEYCODE_DPAD_DOWN -> stringResource(R.string.controllers_dpad_down)
+    KeyEvent.KEYCODE_DPAD_LEFT -> stringResource(R.string.controllers_dpad_left)
+    KeyEvent.KEYCODE_DPAD_RIGHT -> stringResource(R.string.controllers_dpad_right)
     else -> KeyEvent.keyCodeToString(keyCode).removePrefix("KEYCODE_").removePrefix("BUTTON_")
 }
 
@@ -167,22 +174,26 @@ internal fun isAxisBinding(binding: String): Boolean = binding.startsWith('+') |
 internal fun buttonCode(binding: String): Int? = if (isAxisBinding(binding)) null else binding.toIntOrNull()
 
 /** Name of a binding: a key code, a D-pad hat direction or a trigger axis. */
-internal fun bindingName(binding: String): String = buttonCode(binding)?.let(::buttonName) ?: when (binding) {
-    "h0up" -> "CRUCETA ↑"
-    "h0down" -> "CRUCETA ↓"
-    "h0left" -> "CRUCETA ←"
-    "h0right" -> "CRUCETA →"
-    "+6", "+8" -> "GATILLO IZQ."
-    "+7", "+9" -> "GATILLO DER."
-    "-1" -> "STICK IZQ. ↑"
-    "+1" -> "STICK IZQ. ↓"
-    "-0" -> "STICK IZQ. ←"
-    "+0" -> "STICK IZQ. →"
-    "-3" -> "STICK DER. ↑"
-    "+3" -> "STICK DER. ↓"
-    "-2" -> "STICK DER. ←"
-    "+2" -> "STICK DER. →"
-    else -> if (isAxisBinding(binding)) "EJE $binding" else binding.uppercase()
+@Composable
+internal fun bindingName(binding: String): String {
+    buttonCode(binding)?.let { return buttonName(it) }
+    return when (binding) {
+        "h0up" -> stringResource(R.string.controllers_dpad_up)
+        "h0down" -> stringResource(R.string.controllers_dpad_down)
+        "h0left" -> stringResource(R.string.controllers_dpad_left)
+        "h0right" -> stringResource(R.string.controllers_dpad_right)
+        "+6", "+8" -> stringResource(R.string.controllers_trigger_left)
+        "+7", "+9" -> stringResource(R.string.controllers_trigger_right)
+        "-1" -> stringResource(R.string.controllers_left_stick_up)
+        "+1" -> stringResource(R.string.controllers_left_stick_down)
+        "-0" -> stringResource(R.string.controllers_left_stick_left)
+        "+0" -> stringResource(R.string.controllers_left_stick_right)
+        "-3" -> stringResource(R.string.controllers_right_stick_up)
+        "+3" -> stringResource(R.string.controllers_right_stick_down)
+        "-2" -> stringResource(R.string.controllers_right_stick_left)
+        "+2" -> stringResource(R.string.controllers_right_stick_right)
+        else -> if (isAxisBinding(binding)) stringResource(R.string.controllers_axis, binding) else binding.uppercase()
+    }
 }
 
 /** The same axis pushed the other way: "-1" for "+1". */

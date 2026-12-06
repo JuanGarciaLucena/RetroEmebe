@@ -2,7 +2,7 @@ package com.emebesoft.retroemebe.data
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import com.emebesoft.retroemebe.KnownSystem
+import com.emebesoft.retroemebe.model.KnownSystem
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File

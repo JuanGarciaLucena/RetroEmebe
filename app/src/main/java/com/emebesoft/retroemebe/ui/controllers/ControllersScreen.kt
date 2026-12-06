@@ -2,6 +2,7 @@
 
 package com.emebesoft.retroemebe.ui.controllers
 
+import com.emebesoft.retroemebe.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -49,14 +50,17 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.emebesoft.retroemebe.data.MenuCombo
-import com.emebesoft.retroemebe.data.RetroPadButton
+import com.emebesoft.retroemebe.R
+import com.emebesoft.retroemebe.data.retroarch.MenuCombo
+import com.emebesoft.retroemebe.ui.components.asString
+import com.emebesoft.retroemebe.data.retroarch.RetroPadButton
 
 private val panelColor = Color(0xFF141C2B)
 private val lineColor = Color(0xFF2A3550)
@@ -211,11 +215,17 @@ private fun Hint(text: String) {
 @Composable
 private fun Feedback(state: ControllersState) {
     val colors = MaterialTheme.colorScheme
-    state.message?.let { Text(it, color = colors.primary, fontSize = 14.sp) }
-    state.error?.let { Text(it, color = colors.error, fontSize = 14.sp) }
+    state.message?.let { Text(it.asString(), color = colors.primary, fontSize = 14.sp) }
+    state.error?.let { Text(it.asString(), color = colors.error, fontSize = 14.sp) }
 }
 
-private fun describe(value: Int?): String = value?.let(::buttonName) ?: "RetroArch"
+@Composable
+private fun describe(value: Int?): String =
+    if (value != null) buttonName(value) else stringResource(R.string.controllers_value_retroarch)
+
+/** A device name, or a generic one when the controller gives none. */
+@Composable
+private fun deviceLabel(name: String): String = name.ifEmpty { stringResource(R.string.controllers_unknown_device) }
 
 // ---------------------------------------------------------------- Home
 
@@ -223,70 +233,79 @@ private fun describe(value: Int?): String = value?.let(::buttonName) ?: "RetroAr
 private fun HomeStep(state: ControllersState, onIntent: (ControllersIntent) -> Unit) {
     val focus = rememberInitialFocus()
     MenuPanel(
-        "Mandos",
+        stringResource(R.string.controllers_title),
         footer = {
             Feedback(state)
             if (state.hotkeyClash) {
                 Text(
-                    "El botón de atajos es el mismo que el de moneda: al pulsarlo también meterás monedas.",
+                    stringResource(R.string.controllers_hotkey_clash),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 13.sp,
                 )
             }
-            val connected = if (state.controllers.isEmpty()) "Ningún mando conectado."
-            else "Conectado: " + state.controllers.joinToString { it.name }
-            val where = when {
-                state.configPaths.isNotEmpty() -> "Se guarda en " + state.configPaths.joinToString()
-                state.busy -> "Buscando la configuración de RetroArch…"
-                else -> "No se encontró la configuración de RetroArch: ábrelo una vez y vuelve."
+            val connected = if (state.controllers.isEmpty()) stringResource(R.string.controllers_none_connected)
+            else stringResource(R.string.controllers_connected, state.controllers.joinToString { it.name })
+            if (!BuildConfig.RETROARCH_CONFIG) {
+                Hint(stringResource(R.string.controllers_hint_no_retroarch_config, connected))
+                return@MenuPanel
             }
-            Hint("$connected\n$where\nLos cambios se aplican al abrir el siguiente juego; si RetroArch estaba abierto, ciérralo antes.")
+            val where = when {
+                state.configPaths.isNotEmpty() -> stringResource(R.string.controllers_saved_in, state.configPaths.joinToString())
+                state.busy -> stringResource(R.string.controllers_searching_config)
+                else -> stringResource(R.string.controllers_config_not_found)
+            }
+            Hint(stringResource(R.string.controllers_hint_home, connected, where))
         },
     ) {
-        item {
-            MenuRow("Configurar mando", { onIntent(ControllersIntent.StartWizard) }, Modifier.focusRequester(focus), opens = true)
+        if (!BuildConfig.RETROARCH_CONFIG) {
+            // This version does not touch RetroArch's settings: only the controller test.
+            item { MenuRow(stringResource(R.string.controllers_test), { onIntent(ControllersIntent.StartTest) }, Modifier.focusRequester(focus), opens = true) }
+            return@MenuPanel
         }
-        item { MenuRow("Probar el mando", { onIntent(ControllersIntent.StartTest) }, opens = true) }
-        item { MenuSection("Atajos en RetroArch") }
+        item {
+            MenuRow(stringResource(R.string.controllers_setup), { onIntent(ControllersIntent.StartWizard) }, Modifier.focusRequester(focus), opens = true)
+        }
+        item { MenuRow(stringResource(R.string.controllers_test), { onIntent(ControllersIntent.StartTest) }, opens = true) }
+        item { MenuSection(stringResource(R.string.controllers_section_shortcuts)) }
         item {
             MenuRow(
-                "Abrir el menú de RetroArch",
+                stringResource(R.string.controllers_open_menu),
                 { onIntent(ControllersIntent.ChooseCombo) },
-                value = state.config.menuCombo.label,
+                value = stringResource(state.config.menuCombo.label),
             )
         }
         item {
             MenuRow(
-                ControlTarget.HOTKEY.title,
+                stringResource(ControlTarget.HOTKEY.title),
                 { onIntent(ControllersIntent.Capture(ControlTarget.HOTKEY)) },
-                value = state.config.hotkey?.let(::buttonName) ?: "Ninguno",
+                value = state.config.hotkey.let { if (it != null) buttonName(it) else stringResource(R.string.common_none) },
                 accent = state.config.hotkey != null,
             )
         }
         items(listOf(ControlTarget.EXIT, ControlTarget.SAVE, ControlTarget.LOAD)) { target ->
             val value = state.value(target)
             MenuRow(
-                target.title,
+                stringResource(target.title),
                 { onIntent(ControllersIntent.Capture(target)) },
                 value = when {
-                    state.config.hotkey == null -> "Falta el de atajos"
-                    value == null -> "Sin asignar"
-                    else -> "Atajos + ${buttonName(value)}"
+                    state.config.hotkey == null -> stringResource(R.string.controllers_needs_hotkey)
+                    value == null -> stringResource(R.string.controllers_unassigned)
+                    else -> stringResource(R.string.controllers_hotkey_plus, buttonName(value))
                 },
                 dimmed = state.config.hotkey == null,
                 accent = state.config.hotkey != null && value != null,
             )
         }
-        item { MenuSection("Juegos") }
+        item { MenuSection(stringResource(R.string.controllers_section_games)) }
         item {
             MenuRow(
-                "Botón de moneda (arcade)",
+                stringResource(R.string.controllers_coin_arcade),
                 { onIntent(ControllersIntent.Capture(ControlTarget.COIN)) },
                 value = describe(state.config.coin),
                 accent = state.config.coin != null,
             )
         }
-        item { MenuRow("Botones por sistema", { onIntent(ControllersIntent.OpenSystems) }, opens = true) }
+        item { MenuRow(stringResource(R.string.controllers_per_system), { onIntent(ControllersIntent.OpenSystems) }, opens = true) }
     }
 }
 
@@ -377,7 +396,7 @@ private fun WizardStep(state: ControllersState, onIntent: (ControllersIntent) ->
             .border(1.dp, lineColor, RoundedCornerShape(16.dp))
             .padding(horizontal = 28.dp, vertical = 18.dp),
     ) {
-        PanelTitle("Configurar mando")
+        PanelTitle(stringResource(R.string.controllers_setup))
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(
                 modifier = Modifier.weight(0.5f).fillMaxHeight(),
@@ -388,9 +407,9 @@ private fun WizardStep(state: ControllersState, onIntent: (ControllersIntent) ->
                 PadDrawing(current, state.wizardBindings.keys, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(16.dp))
                 val prompt = when {
-                    state.wizardDevice == null -> "Pulsa cualquier botón del mando que quieres configurar"
-                    state.wizardDone -> "¡Listo!"
-                    else -> "Pulsa: ${state.wizardInput?.label}"
+                    state.wizardDevice == null -> stringResource(R.string.controllers_wizard_press_any)
+                    state.wizardDone -> stringResource(R.string.controllers_wizard_done)
+                    else -> stringResource(R.string.controllers_wizard_press, state.wizardInput?.let { stringResource(it.label) }.orEmpty())
                 }
                 Text(
                     prompt.uppercase(),
@@ -401,11 +420,11 @@ private fun WizardStep(state: ControllersState, onIntent: (ControllersIntent) ->
                 )
                 state.wizardDevice?.let {
                     Spacer(Modifier.height(4.dp))
-                    Text(it, color = colors.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center)
+                    Text(deviceLabel(it), color = colors.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center)
                 }
                 state.error?.let {
                     Spacer(Modifier.height(4.dp))
-                    Text(it, color = colors.error, fontSize = 13.sp, textAlign = TextAlign.Center)
+                    Text(it.asString(), color = colors.error, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
             }
             Column(modifier = Modifier.weight(0.5f).fillMaxHeight()) {
@@ -426,17 +445,14 @@ private fun WizardStep(state: ControllersState, onIntent: (ControllersIntent) ->
                 if (state.wizardDone) {
                     val focus = rememberInitialFocus(state.wizardDone)
                     Spacer(Modifier.height(8.dp))
-                    MenuRow("Guardar", { onIntent(ControllersIntent.SaveWizard) }, Modifier.focusRequester(focus), accent = true)
-                    MenuRow("Empezar de nuevo", { onIntent(ControllersIntent.StartWizard) })
-                    MenuRow("Cancelar", { onIntent(ControllersIntent.Back) })
+                    MenuRow(stringResource(R.string.common_save), { onIntent(ControllersIntent.SaveWizard) }, Modifier.focusRequester(focus), accent = true)
+                    MenuRow(stringResource(R.string.controllers_wizard_restart), { onIntent(ControllersIntent.StartWizard) })
+                    MenuRow(stringResource(R.string.common_cancel), { onIntent(ControllersIntent.Back) })
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
-        Hint(
-            "Mantén pulsado cualquier botón un par de segundos para saltar el que se pide (RetroArch usará " +
-                "el suyo). En los sticks, empújalo hasta el fondo y suéltalo. Atrás en el mando a distancia para cancelar.",
-        )
+        Hint(stringResource(R.string.controllers_wizard_hint))
     }
 }
 
@@ -451,7 +467,7 @@ private fun WizardLine(input: PadInput, binding: String?, current: Boolean, aske
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            (if (current) "▶  " else "") + input.label.uppercase(),
+            (if (current) "▶  " else "") + stringResource(input.label).uppercase(),
             modifier = Modifier.weight(1f),
             color = if (current) colors.primary else colors.onSurface,
             fontSize = 14.sp,
@@ -462,7 +478,7 @@ private fun WizardLine(input: PadInput, binding: String?, current: Boolean, aske
         Text(
             when {
                 binding != null -> bindingName(binding)
-                asked -> "SALTADO"
+                asked -> stringResource(R.string.controllers_wizard_skipped)
                 else -> ""
             },
             color = if (binding != null) colors.primary else colors.onSurfaceVariant,
@@ -485,7 +501,7 @@ private fun TestStep(state: ControllersState) {
             .border(1.dp, lineColor, RoundedCornerShape(16.dp))
             .padding(horizontal = 28.dp, vertical = 18.dp),
     ) {
-        PanelTitle("Probar el mando")
+        PanelTitle(stringResource(R.string.controllers_test))
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Column(
                 modifier = Modifier.weight(0.5f).fillMaxHeight(),
@@ -494,8 +510,8 @@ private fun TestStep(state: ControllersState) {
                 PadDrawing(emptySet(), state.pressed.mapNotNull(::defaultInput).toSet(), Modifier.fillMaxWidth())
             }
             Column(modifier = Modifier.weight(0.5f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                MenuSection("Mandos conectados")
-                if (state.controllers.isEmpty()) Text("Ninguno", color = colors.error)
+                MenuSection(stringResource(R.string.controllers_section_connected))
+                if (state.controllers.isEmpty()) Text(stringResource(R.string.common_none), color = colors.error)
                 state.controllers.forEach { controller ->
                     Text(
                         "${controller.name}  ·  %04X:%04X".format(controller.vendorId, controller.productId),
@@ -503,13 +519,13 @@ private fun TestStep(state: ControllersState) {
                         fontSize = 14.sp,
                     )
                 }
-                MenuSection("Últimos botones")
-                if (state.history.isEmpty()) Text("Pulsa cualquier botón del mando.", color = colors.onSurfaceVariant)
+                MenuSection(stringResource(R.string.controllers_section_last_buttons))
+                if (state.history.isEmpty()) Text(stringResource(R.string.controllers_test_press_any), color = colors.onSurfaceVariant)
                 state.history.forEach { key ->
                     Row {
-                        Text(key.name, modifier = Modifier.width(130.dp), color = colors.primary, fontWeight = FontWeight.Bold)
+                        Text(bindingName(key.binding), modifier = Modifier.width(130.dp), color = colors.primary, fontWeight = FontWeight.Bold)
                         Text(
-                            "${key.binding}  ·  ${key.device}",
+                            "${key.binding}  ·  ${deviceLabel(key.device)}",
                             color = colors.onSurfaceVariant,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 13.sp,
@@ -520,10 +536,7 @@ private fun TestStep(state: ControllersState) {
                 }
             }
         }
-        Hint(
-            "El código de cada botón es el que usa RetroArch (los ejes, como «+8» o «-1», también). " +
-                "Para salir: Atrás en el mando a distancia o mantén B dos segundos.",
-        )
+        Hint(stringResource(R.string.controllers_test_hint))
     }
 }
 
@@ -535,31 +548,31 @@ private fun CaptureStep(state: ControllersState, onIntent: (ControllersIntent) -
     val target = state.capturing ?: return
     val focus = rememberInitialFocus(target)
     MenuPanel(
-        target.title,
+        stringResource(target.title),
         modifier = Modifier.width(640.dp),
         footer = {
-            Hint("Con el mando a distancia puedes quitarlo o cancelar; con el mando, mantén B dos segundos para cancelar.")
+            Hint(stringResource(R.string.controllers_capture_hint))
         },
     ) {
         item {
             Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("PULSA UN BOTÓN DEL MANDO", color = colors.primary, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.controllers_capture_press), color = colors.primary, fontSize = 22.sp, fontWeight = FontWeight.Black)
                 if (target.needsHotkey) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Se usará manteniendo el botón de atajos (${describe(state.config.hotkey)}) y pulsando este.",
+                        stringResource(R.string.controllers_capture_with_hotkey, describe(state.config.hotkey)),
                         color = colors.onSurfaceVariant,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Ahora: ${describe(state.value(target))}", color = colors.onSurfaceVariant, fontSize = 14.sp)
-                state.error?.let { Text(it, color = colors.error, fontSize = 14.sp) }
+                Text(stringResource(R.string.controllers_capture_current, describe(state.value(target))), color = colors.onSurfaceVariant, fontSize = 14.sp)
+                state.error?.let { Text(it.asString(), color = colors.error, fontSize = 14.sp) }
             }
         }
-        item { MenuRow("Cancelar", { onIntent(ControllersIntent.Back) }, Modifier.focusRequester(focus)) }
-        item { MenuRow("Quitar", { onIntent(ControllersIntent.Clear(target)) }) }
+        item { MenuRow(stringResource(R.string.common_cancel), { onIntent(ControllersIntent.Back) }, Modifier.focusRequester(focus)) }
+        item { MenuRow(stringResource(R.string.controllers_remove), { onIntent(ControllersIntent.Clear(target)) }) }
     }
 }
 
@@ -569,14 +582,14 @@ private fun CaptureStep(state: ControllersState, onIntent: (ControllersIntent) -
 private fun ComboStep(state: ControllersState, onIntent: (ControllersIntent) -> Unit) {
     val focus = rememberInitialFocus()
     MenuPanel(
-        "Abrir el menú de RetroArch",
+        stringResource(R.string.controllers_open_menu),
         modifier = Modifier.width(720.dp),
-        footer = { Hint("Combinación de botones que abre el menú de RetroArch durante la partida.") },
+        footer = { Hint(stringResource(R.string.controllers_combo_hint)) },
     ) {
         items(MenuCombo.entries) { combo ->
             val current = combo == state.config.menuCombo
             MenuRow(
-                combo.label,
+                stringResource(combo.label),
                 { onIntent(ControllersIntent.SetCombo(combo)) },
                 if (current) Modifier.focusRequester(focus) else Modifier,
                 value = if (current) "✓" else null,
@@ -592,12 +605,12 @@ private fun ComboStep(state: ControllersState, onIntent: (ControllersIntent) -> 
 private fun SystemsStep(state: ControllersState, onIntent: (ControllersIntent) -> Unit) {
     val focus = rememberInitialFocus()
     MenuPanel(
-        "Botones por sistema",
-        footer = { Hint("Elige un sistema para cambiar lo que hace cada botón solo en sus juegos.") },
+        stringResource(R.string.controllers_per_system),
+        footer = { Hint(stringResource(R.string.controllers_systems_hint)) },
     ) {
         if (state.systems.isEmpty()) {
             item {
-                MenuRow("No hay sistemas: elige antes la carpeta de ROMs", { onIntent(ControllersIntent.Back) }, Modifier.focusRequester(focus))
+                MenuRow(stringResource(R.string.controllers_no_systems), { onIntent(ControllersIntent.Back) }, Modifier.focusRequester(focus))
             }
         }
         itemsIndexed(state.systems, key = { _, system -> system.id }) { index, system ->
@@ -616,32 +629,29 @@ private fun RemapStep(state: ControllersState, onIntent: (ControllersIntent) -> 
     val system = state.remapSystem ?: return
     val focus = rememberInitialFocus(system.id)
     MenuPanel(
-        "Botones: ${system.name}",
+        stringResource(R.string.controllers_remap_title, system.name),
         footer = {
             Feedback(state)
-            Hint(
-                "Núcleo: ${state.remapCore ?: "…"}. A la izquierda, el botón del mando (con los nombres de RetroArch: " +
-                    "B abajo, A a la derecha); a la derecha, lo que hace en los juegos de este sistema.",
-            )
+            Hint(stringResource(R.string.controllers_remap_hint, state.remapCore ?: "…"))
         },
     ) {
-        item { MenuRow("Intercambiar A y B", { onIntent(ControllersIntent.SwapAB) }, Modifier.focusRequester(focus)) }
-        item { MenuRow("Intercambiar X e Y", { onIntent(ControllersIntent.SwapXY) }) }
-        item { MenuSection("Botones") }
+        item { MenuRow(stringResource(R.string.controllers_swap_ab), { onIntent(ControllersIntent.SwapAB) }, Modifier.focusRequester(focus)) }
+        item { MenuRow(stringResource(R.string.controllers_swap_xy), { onIntent(ControllersIntent.SwapXY) }) }
+        item { MenuSection(stringResource(R.string.controllers_section_buttons)) }
         items(RetroPadButton.entries) { button ->
             val target = state.target(button)
             MenuRow(
-                button.label,
+                stringResource(button.label),
                 { onIntent(ControllersIntent.CycleButton(button)) },
-                value = target.label,
+                value = stringResource(target.label),
                 accent = target != button,
             )
         }
-        item { MenuSection("Guardar") }
-        item { MenuRow("Restablecer", { onIntent(ControllersIntent.ResetRemap) }) }
+        item { MenuSection(stringResource(R.string.common_save)) }
+        item { MenuRow(stringResource(R.string.controllers_reset), { onIntent(ControllersIntent.ResetRemap) }) }
         item {
             MenuRow(
-                if (state.busy) "Guardando…" else "Guardar",
+                stringResource(if (state.busy) R.string.common_saving else R.string.common_save),
                 { if (!state.busy) onIntent(ControllersIntent.SaveRemap) },
                 accent = true,
             )

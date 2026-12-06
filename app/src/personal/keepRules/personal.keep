@@ -1,0 +1,11 @@
+# Only the personal version copies ROMs from a PC (smbj) and draws the Recalbox SVGs.
+
+# smbj loads parts of itself and of its libraries by name: crypto algorithms from the Bouncy
+# Castle provider, event handlers through MBassador's annotations. Kept whole to be safe.
+-keep class com.hierynomus.** { *; }
+-keep class net.engio.mbassy.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class org.slf4j.** { *; }
+
+# AndroidSVG: kept whole, its CSS and element handling is looked up by name.
+-keep class com.caverock.androidsvg.** { *; }
